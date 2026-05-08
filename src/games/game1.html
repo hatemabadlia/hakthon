@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kasbah 1954 — The Messenger</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0704; overflow: hidden; font-family: 'Georgia', serif; }
+  #canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+  #ui { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+  /* HUD TOP */
+  #hud-top {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 18px 24px;
+  }
+  #score-box {
+    background: rgba(10,7,4,0.75); border: 1px solid rgba(212,163,63,0.35);
+    border-radius: 10px; padding: 10px 18px;
+    color: #d4a33f; font-size: 13px; letter-spacing: 0.08em;
+    backdrop-filter: blur(6px);
+  }
+  #score-val { font-size: 26px; font-weight: bold; color: #f0c060; line-height: 1; margin-top: 2px; }
+  #pamphlet-box {
+    background: rgba(10,7,4,0.75); border: 1px solid rgba(212,163,63,0.35);
+    border-radius: 10px; padding: 10px 18px; text-align: center;
+    color: #d4a33f; font-size: 12px; letter-spacing: 0.08em;
+    backdrop-filter: blur(6px);
+  }
+  .pamp-icon { font-size: 20px; }
+  #pamp-count { font-size: 20px; font-weight: bold; color: #f0c060; }
+
+  /* MINIMAP */
+  #minimap-wrap {
+    position: absolute; bottom: 24px; right: 24px;
+    background: rgba(10,7,4,0.85); border: 1px solid rgba(212,163,63,0.4);
+    border-radius: 12px; padding: 10px;
+    backdrop-filter: blur(8px);
+  }
+  #minimap-label { color: #d4a33f; font-size: 10px; letter-spacing: 0.12em; text-align: center; margin-bottom: 6px; }
+  #minimap { display: block; border-radius: 6px; }
+
+  /* CROSSHAIR */
+  #crosshair {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 20px; height: 20px; pointer-events: none;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ''; position: absolute; background: rgba(240,192,96,0.7);
+  }
+  #crosshair::before { left: 50%; top: 0; width: 1px; height: 100%; transform: translateX(-50%); }
+  #crosshair::after  { top: 50%; left: 0; height: 1px; width: 100%; transform: translateY(-50%); }
+
+  /* INTERACTION PROMPT */
+  #prompt {
+    position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%);
+    background: rgba(10,7,4,0.82); border: 1px solid rgba(212,163,63,0.5);
+    border-radius: 10px; padding: 10px 20px;
+    color: #f0c060; font-size: 13px; text-align: center;
+    backdrop-filter: blur(6px);
+    transition: opacity 0.3s;
+    white-space: nowrap;
+  }
+  #prompt.hidden { opacity: 0; }
+
+  /* DIALOG OVERLAY */
+  #dialog {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(to top, rgba(10,7,4,0.97) 0%, rgba(10,7,4,0.85) 100%);
+    border-top: 1px solid rgba(212,163,63,0.4);
+    padding: 28px 40px 32px;
+    transition: transform 0.4s cubic-bezier(0.22,1,0.36,1);
+    pointer-events: all;
+  }
+  #dialog.hidden { transform: translateY(100%); pointer-events: none; }
+  #dialog-year { color: #d4a33f; font-size: 11px; letter-spacing: 0.15em; margin-bottom: 6px; }
+  #dialog-title { color: #f0c060; font-size: 20px; font-weight: bold; margin-bottom: 10px; }
+  #dialog-text { color: #e8d5a8; font-size: 14px; line-height: 1.7; margin-bottom: 18px; max-width: 760px; }
+  #dialog-choices { display: flex; gap: 12px; flex-wrap: wrap; }
+  .d-choice {
+    background: rgba(212,163,63,0.1); border: 1px solid rgba(212,163,63,0.4);
+    color: #f0c060; padding: 9px 18px; border-radius: 8px;
+    font-size: 13px; cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    pointer-events: all;
+  }
+  .d-choice:hover { background: rgba(212,163,63,0.25); border-color: rgba(212,163,63,0.8); }
+  .d-choice.correct { border-color: #5cb85c; color: #7ddd7d; }
+  .d-choice.wrong   { border-color: #c0392b; color: #e07070; }
+
+  /* DAMAGE FLASH */
+  #damage-flash {
+    position: absolute; inset: 0;
+    background: rgba(180,20,20,0.35);
+    pointer-events: none; opacity: 0;
+    transition: opacity 0.1s;
+  }
+
+  /* COLLECT FLASH */
+  #collect-flash {
+    position: absolute; inset: 0;
+    background: rgba(212,163,63,0.18);
+    pointer-events: none; opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  /* CLICK TO START */
+  #start-screen {
+    position: absolute; inset: 0;
+    background: rgba(10,7,4,0.92);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px; pointer-events: all;
+    backdrop-filter: blur(4px);
+  }
+  #start-screen h1 { color: #f0c060; font-size: 36px; letter-spacing: 0.12em; text-align: center; }
+  #start-screen p  { color: #c9a96e; font-size: 14px; text-align: center; max-width: 420px; line-height: 1.7; }
+  #start-screen .controls-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px;
+    background: rgba(212,163,63,0.07); border: 1px solid rgba(212,163,63,0.2);
+    border-radius: 12px; padding: 16px 24px; margin-top: 8px;
+  }
+  .ctrl { color: #e8d5a8; font-size: 13px; }
+  .ctrl span { color: #f0c060; font-weight: bold; }
+  #start-btn {
+    background: rgba(212,163,63,0.15); border: 1px solid #d4a33f;
+    color: #f0c060; padding: 12px 36px; border-radius: 10px;
+    font-size: 15px; cursor: pointer; letter-spacing: 0.08em;
+    transition: background 0.2s;
+    pointer-events: all; margin-top: 8px;
+  }
+  #start-btn:hover { background: rgba(212,163,63,0.3); }
+
+  /* WIN SCREEN */
+  #win-screen {
+    position: absolute; inset: 0;
+    background: rgba(10,7,4,0.95);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px; pointer-events: all;
+    display: none;
+  }
+  #win-screen h1 { color: #f0c060; font-size: 40px; letter-spacing: 0.1em; }
+  #win-screen .arabic { color: #d4a33f; font-size: 28px; }
+  #win-screen .final-score { color: #f0c060; font-size: 52px; font-weight: bold; }
+  #win-screen p { color: #c9a96e; font-size: 14px; text-align: center; max-width: 480px; line-height: 1.7; }
+  #restart-btn {
+    background: rgba(212,163,63,0.15); border: 1px solid #d4a33f;
+    color: #f0c060; padding: 11px 32px; border-radius: 10px;
+    font-size: 14px; cursor: pointer; margin-top: 8px;
+    transition: background 0.2s;
+  }
+  #restart-btn:hover { background: rgba(212,163,63,0.3); }
+
+  /* HEALTH BAR */
+  #health-wrap {
+    position: absolute; bottom: 24px; left: 24px;
+    background: rgba(10,7,4,0.75); border: 1px solid rgba(212,163,63,0.35);
+    border-radius: 10px; padding: 10px 14px;
+    backdrop-filter: blur(6px); min-width: 130px;
+  }
+  #health-label { color: #d4a33f; font-size: 10px; letter-spacing: 0.12em; margin-bottom: 6px; }
+  #health-bar-bg { background: rgba(255,255,255,0.1); border-radius: 4px; height: 8px; overflow: hidden; }
+  #health-bar { background: linear-gradient(90deg,#c0392b,#e74c3c); height: 100%; border-radius: 4px; transition: width 0.3s; }
+
+  /* GUARD ALERT */
+  #guard-alert {
+    position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+    background: rgba(180,20,20,0.85); border: 1px solid rgba(255,100,100,0.5);
+    border-radius: 8px; padding: 8px 18px;
+    color: #ffaaaa; font-size: 12px; letter-spacing: 0.1em;
+    opacity: 0; transition: opacity 0.3s;
+    backdrop-filter: blur(4px);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="ui">
+  <div id="start-screen">
+    <h1>🕌 KASBAH 1954</h1>
+    <p>Navigate the ancient streets of Algiers on the eve of revolution. Collect pamphlets, learn history at each door, and avoid French patrols.</p>
+    <div class="controls-grid">
+      <div class="ctrl"><span>WASD / ↑↓←→</span> Move</div>
+      <div class="ctrl"><span>Mouse</span> Look around</div>
+      <div class="ctrl"><span>E / Click</span> Interact with doors</div>
+      <div class="ctrl"><span>Walk near</span> Collect pamphlets</div>
+    </div>
+    <button id="start-btn" onclick="startGame()">Click to Enter the Kasbah →</button>
+  </div>
+
+  <div id="win-screen">
+    <div class="arabic">الجزائر حرة</div>
+    <h1>MISSION COMPLETE</h1>
+    <div class="final-score" id="final-score">0</div>
+    <p id="win-msg"></p>
+    <button class="restart-btn" id="restart-btn" onclick="location.reload()">Play Again</button>
+  </div>
+
+  <div id="hud-top">
+    <div id="score-box">
+      SCORE<br><div id="score-val">0</div>
+    </div>
+    <div id="pamphlet-box">
+      <div>PAMPHLETS</div>
+      <div><span class="pamp-icon">📜</span> <span id="pamp-count">0</span> / 3</div>
+    </div>
+  </div>
+
+  <div id="health-wrap">
+    <div id="health-label">SAFETY</div>
+    <div id="health-bar-bg"><div id="health-bar" style="width:100%"></div></div>
+  </div>
+
+  <div id="crosshair"></div>
+
+  <div id="prompt" class="hidden">Press <b>E</b> to read</div>
+
+  <div id="dialog" class="hidden">
+    <div id="dialog-year"></div>
+    <div id="dialog-title"></div>
+    <div id="dialog-text"></div>
+    <div id="dialog-choices"></div>
+  </div>
+
+  <div id="damage-flash"></div>
+  <div id="collect-flash"></div>
+  <div id="guard-alert">⚠ GUARD NEARBY — STAY BACK</div>
+
+  <div id="minimap-wrap">
+    <div id="minimap-label">MINIMAP</div>
+    <canvas id="minimap" width="140" height="140"></canvas>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════════
+// KASBAH 1954 — Full 3D Game (FIXED VERSION)
+// ════════════════════════════════════════════════════════════════
+
+// ── HISTORICAL DATA ──────────────────────────────────────────
+const DOOR_EVENTS = [
+  {
+    id: 0,
+    year: "NOVEMBER 1, 1954",
+    title: "La Toussaint Rouge",
+    text: "At midnight, the FLN launched 70 simultaneous attacks across 8 wilayas. You find a message: \"Carry this pamphlet to Larbi before the patrol returns. The revolution begins tonight.\" What do you do?",
+    choices: [
+      { label: "Take the message — the cause demands it", correct: true,  points: 30, feedback: "Brave choice. +30 points. The FLN's first night succeeded because of couriers like you." },
+      { label: "Hide and wait for dawn",                  correct: false, points: 5,  feedback: "History waits for no one. The message was delayed but not lost. +5 points." },
+    ]
+  },
+  {
+    id: 1,
+    year: "MARCH 1956",
+    title: "The General Strike",
+    text: "The FLN calls an 8-day general strike across Algeria to demonstrate unity before the United Nations. Shop owners face a choice: obey the strike and risk French reprisals, or open and betray the cause. A neighbor asks your advice.",
+    choices: [
+      { label: "Honor the strike — solidarity is strength",    correct: true,  points: 30, feedback: "Correct. The strike of 1957 showed the world Algeria spoke with one voice. +30 points." },
+      { label: "Open the shop — family must eat",              correct: false, points: 10, feedback: "Understandable, but the strike's unity was its message. +10 points for honesty." },
+    ]
+  },
+  {
+    id: 2,
+    year: "JULY 5, 1962",
+    title: "Independence Day",
+    text: "Algeria is free. The date is July 5 — chosen deliberately as the 132nd anniversary of France's landing at Sidi Ferruch. Eight million voices are one. A child asks you: 'Why did we choose this date?' What do you say?",
+    choices: [
+      { label: "\"To mark 132 years of resistance — not just 8 years of war\"", correct: true,  points: 40, feedback: "Exactly right. Independence on July 5, 1962 answered colonization that began July 5, 1830. +40 points." },
+      { label: "\"It was the day the ceasefire was signed\"",                    correct: false, points: 10, feedback: "The ceasefire (Évian) was March 18. July 5 was the symbolic answer to 1830. +10 points." },
+    ]
+  }
+];
+
+// ── GAME STATE ──────────────────────────────────────────────
+const state = {
+  score: 0,
+  health: 100,
+  pamphletsCollected: 0,
+  doorsVisited: new Set(),
+  isLocked: false,
+  dialogOpen: false,
+  gameStarted: false,
+  gameOver: false,
+  nearDoor: null,
+  nearPamphlet: null,
+};
+
+// ── THREE.JS SETUP ───────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0804);
+scene.fog = new THREE.FogExp2(0x1a0e04, 0.055);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+// FIXED: Player starts at a safe position, not inside a wall
+camera.position.set(-5, 1.6, 5);
+
+// ── MATERIALS ────────────────────────────────────────────────
+const MAT = {
+  wall:    new THREE.MeshLambertMaterial({ color: 0xc4a882 }),
+  wallDark:new THREE.MeshLambertMaterial({ color: 0x8a7055 }),
+  ground:  new THREE.MeshLambertMaterial({ color: 0x7a6040 }),
+  roof:    new THREE.MeshLambertMaterial({ color: 0x5c4830 }),
+  door:    new THREE.MeshLambertMaterial({ color: 0x3d2810 }),
+  doorGlow:new THREE.MeshLambertMaterial({ color: 0xd4a33f, emissive: 0xd4a33f, emissiveIntensity: 0.4 }),
+  guard:   new THREE.MeshLambertMaterial({ color: 0x2d4a2d }),
+  guardH:  new THREE.MeshLambertMaterial({ color: 0x1a2e1a }),
+  pamph:   new THREE.MeshLambertMaterial({ color: 0xf0c060, emissive: 0xd4a33f, emissiveIntensity: 0.6 }),
+  sky:     new THREE.MeshBasicMaterial({ color: 0x050302, side: THREE.BackSide }),
+};
+
+// ── COLLISION BOXES (AABBs) ──────────────────────────────────
+const colliders = []; // { minX, maxX, minZ, maxZ }
+
+function addCollider(cx, cz, w, d) {
+  colliders.push({ minX: cx - w/2, maxX: cx + w/2, minZ: cz - d/2, maxZ: cz + d/2 });
+}
+
+function checkCollision(x, z, radius) {
+  for (const c of colliders) {
+    if (x + radius > c.minX && x - radius < c.maxX &&
+        z + radius > c.minZ && z - radius < c.maxZ) return true;
+  }
+  return false;
+}
+
+// ── BUILD THE KASBAH ─────────────────────────────────────────
+const buildingGroup = new THREE.Group();
+scene.add(buildingGroup);
+
+function makeBox(w, h, d, mat, x, y, z, addToColliders, cw, cd) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  buildingGroup.add(mesh);
+  if (addToColliders) addCollider(x, z, cw || w, cd || d);
+  return mesh;
+}
+
+// Ground plane — NO COLLIDER (walkable surface)
+const groundGeo = new THREE.PlaneGeometry(80, 80);
+const ground = new THREE.Mesh(groundGeo, MAT.ground);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Sky dome
+const skyGeo = new THREE.SphereGeometry(60, 16, 8);
+scene.add(new THREE.Mesh(skyGeo, MAT.sky));
+
+// ── KASBAH LAYOUT ────────────────────────────────────────────
+// Wall segments: [cx, cz, width, height, depth]
+const wallDefs = [
+  // Outer boundary walls
+  [0,  -22, 44, 8, 1.2],
+  [0,   22, 44, 8, 1.2],
+  [-22,  0, 1.2, 8, 44],
+  [ 22,  0, 1.2, 8, 44],
+
+  // Main alley east-west walls
+  [-8,  -8,  14, 7, 1],
+  [ 8,  -8,  14, 7, 1],
+  [-8,   8,  14, 7, 1],
+  [ 8,   8,  14, 7, 1],
+
+  // Block 1 — northwest
+  [-15, -15,  8, 7, 8],
+  [-15,  -3,  8, 5, 6],
+  [-12,  12,  6, 6, 8],
+
+  // Block 2 — northeast
+  [ 12, -15,  8, 7, 8],
+  [ 15,  -3,  6, 5, 5],
+  [ 12,  12,  8, 6, 8],
+
+  // Block 3 — south center
+  [ -4, -17,  6, 6, 6],
+  [  4, -17,  6, 6, 6],
+  [  0,  17,  8, 7, 4],
+
+  // Cross alley dividers — FIXED: moved so they don't block the center spawn area
+  [ -1,   0,  1, 5, 6],   // was depth 10, now 6 — shorter wall
+  [  0,   0, 6, 5,  1],   // was width 10, now 6 — shorter wall
+
+  // Nook walls
+  [-18,   5,  1.5, 5, 8],
+  [ 18,  -5,  1.5, 5, 8],
+  [  5, -10,  4, 4, 1.5],
+  [ -5,  10,  4, 4, 1.5],
+];
+
+wallDefs.forEach(([cx, cz, w, h, d]) => {
+  makeBox(w, h, d, cx > 0 ? MAT.wall : MAT.wallDark, cx, h/2, cz, true);
+});
+
+// Rooftops (decorative — no collision)
+const roofDefs = [
+  [-15, -13, 7, 0.4, 7],
+  [ 12, -13, 7, 0.4, 7],
+  [-12,  13, 5, 0.4, 7],
+  [ 12,  13, 7, 0.4, 7],
+  [ -3, -17, 5, 0.4, 5],
+  [  4, -17, 5, 0.4, 5],
+];
+roofDefs.forEach(([cx, cz, w, h, d]) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT.roof);
+  m.position.set(cx, 7.2, cz);
+  scene.add(m);
+});
+
+// ── LIGHTING ─────────────────────────────────────────────────
+const ambientLight = new THREE.AmbientLight(0x3d2510, 0.6);
+scene.add(ambientLight);
+
+const moonLight = new THREE.DirectionalLight(0x4466aa, 0.3);
+moonLight.position.set(10, 20, 10);
+moonLight.castShadow = true;
+scene.add(moonLight);
+
+// Amber street lanterns
+const LANTERN_POSITIONS = [
+  [-3, -3], [3, 3], [-10, -10], [10, 10],
+  [-10, 10], [10, -10], [0, -15], [0, 15],
+  [-16, 0], [16, 0],
+];
+const lanternLights = [];
+const lanternMeshes = [];
+
+LANTERN_POSITIONS.forEach(([x, z]) => {
+  const light = new THREE.PointLight(0xd4872a, 1.8, 10);
+  light.position.set(x, 3.2, z);
+  light.castShadow = false;
+  scene.add(light);
+  lanternLights.push(light);
+
+  // Lantern mesh
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3, 6), MAT.wallDark);
+  pole.position.set(x, 1.5, z);
+  scene.add(pole);
+
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 6, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffcc66 })
+  );
+  bulb.position.set(x, 3.2, z);
+  scene.add(bulb);
+  lanternMeshes.push(bulb);
+});
+
+// ── DOORS ────────────────────────────────────────────────────
+const doorObjects = []; // { mesh, labelMesh, position: THREE.Vector3, eventId }
+
+const DOOR_POSITIONS = [
+  { x: -14, z: -14, ry: Math.PI / 4 },
+  { x:  13, z:  -6, ry: -Math.PI / 2 },
+  { x:  -1, z:  16, ry: Math.PI },
+];
+
+DOOR_POSITIONS.forEach((dp, i) => {
+  const doorGeo = new THREE.BoxGeometry(1.1, 2.2, 0.12);
+  const door = new THREE.Mesh(doorGeo, MAT.door);
+  door.position.set(dp.x, 1.1, dp.z);
+  door.rotation.y = dp.ry;
+  scene.add(door);
+
+  // Glowing arch above door
+  const archGeo = new THREE.TorusGeometry(0.55, 0.07, 6, 12, Math.PI);
+  const arch = new THREE.Mesh(archGeo, MAT.doorGlow);
+  arch.position.set(dp.x, 2.4, dp.z);
+  arch.rotation.y = dp.ry;
+  scene.add(arch);
+
+  // Door number plate
+  const plateGeo = new THREE.BoxGeometry(0.3, 0.2, 0.05);
+  const plate = new THREE.Mesh(plateGeo, MAT.doorGlow);
+  plate.position.set(dp.x, 1.6, dp.z);
+  plate.rotation.y = dp.ry;
+  scene.add(plate);
+
+  doorObjects.push({
+    position: new THREE.Vector3(dp.x, 0, dp.z),
+    eventId: i,
+    archLight: new THREE.PointLight(0xd4a33f, 1.2, 4),
+  });
+
+  const al = doorObjects[i].archLight;
+  al.position.set(dp.x, 2.4, dp.z);
+  scene.add(al);
+});
+
+// ── PAMPHLETS ────────────────────────────────────────────────
+const pamphletMeshes = [];
+const pamphletActive = [true, true, true];
+
+const PAMPHLET_POSITIONS = [
+  new THREE.Vector3(-6, 0, -6),
+  new THREE.Vector3( 8, 0, -14),
+  new THREE.Vector3(-15, 0, 8),
+];
+
+PAMPHLET_POSITIONS.forEach((pos, i) => {
+  const geo = new THREE.BoxGeometry(0.35, 0.45, 0.03);
+  const mesh = new THREE.Mesh(geo, MAT.pamph);
+  mesh.position.copy(pos);
+  mesh.position.y = 1.0;
+  scene.add(mesh);
+
+  // Glow ring beneath
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.25, 0.35, 16),
+    new THREE.MeshBasicMaterial({ color: 0xd4a33f, opacity: 0.4, transparent: true, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.copy(pos);
+  ring.position.y = 0.05;
+  scene.add(ring);
+
+  const pLight = new THREE.PointLight(0xd4a33f, 0.8, 4);
+  pLight.position.copy(pos);
+  pLight.position.y = 1.2;
+  scene.add(pLight);
+
+  pamphletMeshes.push({ mesh, light: pLight, ring, baseY: 1.0 });
+});
+
+// ── GUARDS ───────────────────────────────────────────────────
+const GUARD_PATHS = [
+  [new THREE.Vector3(-8, 0, -18), new THREE.Vector3( 8, 0, -18), new THREE.Vector3( 8, 0, -10), new THREE.Vector3(-8, 0, -10)],
+  [new THREE.Vector3(-18, 0,  5), new THREE.Vector3(-5, 0,   5), new THREE.Vector3(-5, 0,  18), new THREE.Vector3(-18, 0, 18)],
+];
+
+const guards = GUARD_PATHS.map((path, gi) => {
+  // Body
+  const bodyGeo = new THREE.CylinderGeometry(0.25, 0.25, 1.6, 8);
+  const body = new THREE.Mesh(bodyGeo, MAT.guard);
+  body.position.copy(path[0]);
+  body.position.y = 0.8;
+
+  // Head
+  const headGeo = new THREE.SphereGeometry(0.22, 8, 8);
+  const head = new THREE.Mesh(headGeo, MAT.guardH);
+  head.position.y = 1.1;
+  body.add(head);
+
+  // Flashlight cone
+  const coneGeo = new THREE.CylinderGeometry(0.02, 0.4, 2, 8, 1, true);
+  const cone = new THREE.Mesh(coneGeo,
+    new THREE.MeshBasicMaterial({ color: 0xffffaa, opacity: 0.12, transparent: true, side: THREE.DoubleSide }));
+  cone.rotation.x = Math.PI / 2;
+  cone.position.z = 1.2;
+  cone.position.y = 0.8;
+  body.add(cone);
+
+  const spotLight = new THREE.SpotLight(0xffffaa, 0.6, 8, Math.PI / 8, 0.3);
+  spotLight.position.copy(path[0]);
+  spotLight.position.y = 1.5;
+  scene.add(spotLight);
+
+  scene.add(body);
+
+  return {
+    body,
+    spotLight,
+    path,
+    pathIdx: 0,
+    t: 0,
+    speed: 0.008 + gi * 0.003,
+    position: path[0].clone(),
+    alerting: false,
+  };
+});
+
+// ── PLAYER CONTROLS ──────────────────────────────────────────
+const keys = {};
+let yaw = 0, pitch = 0;
+let pointerLocked = false;
+
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE' && state.nearDoor !== null && !state.dialogOpen && state.gameStarted) {
+    openDialog(state.nearDoor);
+  }
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+canvas.addEventListener('click', () => {
+  if (!state.gameStarted) return;
+  if (!pointerLocked) canvas.requestPointerLock();
+  if (state.nearDoor !== null && !state.dialogOpen) openDialog(state.nearDoor);
+});
+
+document.addEventListener('pointerlockchange', () => {
+  pointerLocked = document.pointerLockElement === canvas;
+});
+
+document.addEventListener('mousemove', e => {
+  if (!pointerLocked || state.dialogOpen) return;
+  yaw   -= e.movementX * 0.002;
+  pitch -= e.movementY * 0.002;
+  pitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, pitch));
+});
+
+// ── DIALOG SYSTEM ────────────────────────────────────────────
+const dialogEl    = document.getElementById('dialog');
+const dialogYear  = document.getElementById('dialog-year');
+const dialogTitle = document.getElementById('dialog-title');
+const dialogText  = document.getElementById('dialog-text');
+const dialogChoices = document.getElementById('dialog-choices');
+
+function openDialog(eventId) {
+  if (state.doorsVisited.has(eventId)) {
+    showPrompt("Already visited this door");
+    return;
+  }
+  state.dialogOpen = true;
+  if (pointerLocked) document.exitPointerLock();
+
+  const ev = DOOR_EVENTS[eventId];
+  dialogYear.textContent = ev.year;
+  dialogTitle.textContent = ev.title;
+  dialogText.textContent  = ev.text;
+  dialogChoices.innerHTML = '';
+
+  ev.choices.forEach((ch, ci) => {
+    const btn = document.createElement('button');
+    btn.className = 'd-choice';
+    btn.textContent = ch.label;
+    btn.onclick = () => selectChoice(eventId, ci);
+    dialogChoices.appendChild(btn);
+  });
+
+  dialogEl.classList.remove('hidden');
+}
+
+function selectChoice(eventId, choiceIdx) {
+  const ev = DOOR_EVENTS[eventId];
+  const ch = ev.choices[choiceIdx];
+
+  // Highlight buttons
+  const btns = dialogChoices.querySelectorAll('.d-choice');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === choiceIdx) b.classList.add(ch.correct ? 'correct' : 'wrong');
+  });
+
+  // Show feedback
+  dialogText.textContent = ch.feedback;
+  addScore(ch.points);
+  state.doorsVisited.add(eventId);
+
+  setTimeout(() => {
+    dialogEl.classList.add('hidden');
+    state.dialogOpen = false;
+    checkWin();
+  }, 2200);
+}
+
+// ── SCORE & HUD ──────────────────────────────────────────────
+function addScore(pts) {
+  state.score += pts;
+  document.getElementById('score-val').textContent = state.score;
+}
+
+function takeDamage(amt) {
+  state.health = Math.max(0, state.health - amt);
+  document.getElementById('health-bar').style.width = state.health + '%';
+  flashDamage();
+  if (state.health <= 0 && !state.gameOver) {
+    state.gameOver = true;
+    showWin(false);
+  }
+}
+
+function flashDamage() {
+  const el = document.getElementById('damage-flash');
+  el.style.opacity = '1';
+  setTimeout(() => { el.style.opacity = '0'; }, 180);
+}
+
+function flashCollect() {
+  const el = document.getElementById('collect-flash');
+  el.style.opacity = '1';
+  setTimeout(() => { el.style.opacity = '0'; }, 250);
+}
+
+let promptTimer = null;
+function showPrompt(msg) {
+  const el = document.getElementById('prompt');
+  el.innerHTML = msg;
+  el.classList.remove('hidden');
+  clearTimeout(promptTimer);
+}
+function hidePrompt() {
+  document.getElementById('prompt').classList.add('hidden');
+}
+
+function checkWin() {
+  if (state.pamphletsCollected >= 3 && state.doorsVisited.size >= 3) {
+    setTimeout(() => showWin(true), 400);
+  }
+}
+
+function showWin(won) {
+  if (pointerLocked) document.exitPointerLock();
+  const ws = document.getElementById('win-screen');
+  ws.style.display = 'flex';
+  document.getElementById('final-score').textContent = state.score;
+  if (won) {
+    document.getElementById('win-msg').textContent =
+      'You collected all pamphlets and learned the history. Algeria\'s revolution was carried by people like you — couriers, students, and ordinary citizens who chose to act.';
+  } else {
+    ws.querySelector('h1').textContent = 'CAUGHT BY PATROL';
+    document.getElementById('win-msg').textContent =
+      'The French patrol caught you. But the revolution did not stop — thousands took your place. Reload and try again.';
+    ws.querySelector('.arabic').textContent = 'الثورة مستمرة';
+  }
+}
+
+// ── MINIMAP ──────────────────────────────────────────────────
+const mmCanvas = document.getElementById('minimap');
+const mmCtx    = mmCanvas.getContext('2d');
+const MM_SIZE  = 140;
+const MM_SCALE = MM_SIZE / 50; // world -25..25 maps to 0..140
+
+function worldToMM(wx, wz) {
+  return {
+    x: (wx + 25) * MM_SCALE,
+    y: (wz + 25) * MM_SCALE,
+  };
+}
+
+function drawMinimap() {
+  mmCtx.clearRect(0, 0, MM_SIZE, MM_SIZE);
+
+  // Background
+  mmCtx.fillStyle = 'rgba(10,7,4,0.9)';
+  mmCtx.fillRect(0, 0, MM_SIZE, MM_SIZE);
+
+  // Draw wall blocks (simplified)
+  mmCtx.fillStyle = 'rgba(140,110,70,0.6)';
+  wallDefs.forEach(([cx, cz, w, , d]) => {
+    const p = worldToMM(cx - w/2, cz - d/2);
+    mmCtx.fillRect(p.x, p.y, w * MM_SCALE, d * MM_SCALE);
+  });
+
+  // Pamphlets
+  PAMPHLET_POSITIONS.forEach((pos, i) => {
+    if (!pamphletActive[i]) return;
+    const p = worldToMM(pos.x, pos.z);
+    mmCtx.fillStyle = '#f0c060';
+    mmCtx.beginPath();
+    mmCtx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+    mmCtx.fill();
+  });
+
+  // Doors
+  DOOR_POSITIONS.forEach((dp, i) => {
+    const p = worldToMM(dp.x, dp.z);
+    mmCtx.fillStyle = state.doorsVisited.has(i) ? '#5cb85c' : '#d4a33f';
+    mmCtx.beginPath();
+    mmCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    mmCtx.fill();
+  });
+
+  // Guards
+  guards.forEach(g => {
+    const p = worldToMM(g.position.x, g.position.z);
+    mmCtx.fillStyle = g.alerting ? '#e74c3c' : '#cc4444';
+    mmCtx.beginPath();
+    mmCtx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+    mmCtx.fill();
+    // Direction indicator
+    mmCtx.strokeStyle = '#ff8888';
+    mmCtx.lineWidth = 1;
+    const fwd = g.path[(g.pathIdx + 1) % g.path.length].clone().sub(g.position).normalize();
+    mmCtx.beginPath();
+    mmCtx.moveTo(p.x, p.y);
+    mmCtx.lineTo(p.x + fwd.x * 8, p.y + fwd.z * 8);
+    mmCtx.stroke();
+  });
+
+  // Player
+  const pp = worldToMM(camera.position.x, camera.position.z);
+  mmCtx.fillStyle = '#ffffff';
+  mmCtx.beginPath();
+  mmCtx.arc(pp.x, pp.y, 4, 0, Math.PI * 2);
+  mmCtx.fill();
+  // Player direction
+  const dirX = -Math.sin(yaw);
+  const dirZ = -Math.cos(yaw);
+  mmCtx.strokeStyle = '#ffffff';
+  mmCtx.lineWidth = 1.5;
+  mmCtx.beginPath();
+  mmCtx.moveTo(pp.x, pp.y);
+  mmCtx.lineTo(pp.x + dirX * 8, pp.y + dirZ * 8);
+  mmCtx.stroke();
+
+  // Border
+  mmCtx.strokeStyle = 'rgba(212,163,63,0.3)';
+  mmCtx.lineWidth = 1;
+  mmCtx.strokeRect(0.5, 0.5, MM_SIZE - 1, MM_SIZE - 1);
+}
+
+// ── START GAME ───────────────────────────────────────────────
+function startGame() {
+  state.gameStarted = true;
+  document.getElementById('start-screen').style.display = 'none';
+  canvas.requestPointerLock();
+}
+
+// ── GAME LOOP ────────────────────────────────────────────────
+let lastTime = performance.now();
+const PLAYER_SPEED = 5.5;
+const PLAYER_RADIUS = 0.35;  // Slightly smaller for better navigation
+const tmpVec3 = new THREE.Vector3();
+
+function update(dt) {
+  if (!state.gameStarted || state.gameOver || state.dialogOpen) return;
+
+  // ── Camera orientation
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+
+  // ── Movement
+  let moveX = 0, moveZ = 0;
+  if (keys['KeyW'] || keys['ArrowUp'])    moveZ = -1;
+  if (keys['KeyS'] || keys['ArrowDown'])  moveZ =  1;
+  if (keys['KeyA'] || keys['ArrowLeft'])  moveX = -1;
+  if (keys['KeyD'] || keys['ArrowRight']) moveX =  1;
+
+  if (moveX !== 0 || moveZ !== 0) {
+    const len = Math.sqrt(moveX * moveX + moveZ * moveZ);
+    moveX /= len; moveZ /= len;
+
+    // Rotate by yaw
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    const wx = cos * moveX - sin * moveZ;
+    const wz = sin * moveX + cos * moveZ;
+
+    const step = PLAYER_SPEED * dt;
+    const nx = camera.position.x + wx * step;
+    const nz = camera.position.z + wz * step;
+
+    // Boundary clamp
+    const BOUND = 21;
+    const bx = Math.max(-BOUND, Math.min(BOUND, nx));
+    const bz = Math.max(-BOUND, Math.min(BOUND, nz));
+
+    // FIXED: Try X movement first, then Z — allows sliding along walls
+    let movedX = false, movedZ = false;
+    
+    if (!checkCollision(bx, camera.position.z, PLAYER_RADIUS)) {
+      camera.position.x = bx;
+      movedX = true;
+    }
+    if (!checkCollision(camera.position.x, bz, PLAYER_RADIUS)) {
+      camera.position.z = bz;
+      movedZ = true;
+    }
+    
+    // If completely stuck, try the other axis anyway (prevents getting trapped)
+    if (!movedX && !movedZ) {
+      if (!checkCollision(bx, bz, PLAYER_RADIUS)) {
+        camera.position.x = bx;
+        camera.position.z = bz;
+      }
+    }
+  }
+  camera.position.y = 1.6;
+
+  // ── Animate pamphlets
+  const t = performance.now() * 0.001;
+  pamphletMeshes.forEach((p, i) => {
+    if (!pamphletActive[i]) return;
+    p.mesh.position.y = p.baseY + Math.sin(t * 1.8 + i * 2.1) * 0.12;
+    p.mesh.rotation.y = t * 0.8 + i;
+    p.ring.material.opacity = 0.3 + 0.15 * Math.sin(t * 2 + i);
+
+    // Collect check
+    const dx = camera.position.x - PAMPHLET_POSITIONS[i].x;
+    const dz = camera.position.z - PAMPHLET_POSITIONS[i].z;
+    if (Math.sqrt(dx*dx + dz*dz) < 1.2) {
+      pamphletActive[i] = false;
+      p.mesh.visible = false;
+      p.ring.visible = false;
+      p.light.intensity = 0;
+      state.pamphletsCollected++;
+      document.getElementById('pamp-count').textContent = state.pamphletsCollected;
+      addScore(20);
+      flashCollect();
+      checkWin();
+    }
+  });
+
+  // ── Flicker lanterns
+  lanternLights.forEach((l, i) => {
+    l.intensity = 1.6 + 0.3 * Math.sin(t * 12 + i * 3.7) + 0.1 * Math.sin(t * 27 + i);
+  });
+
+  // ── Door glow pulse
+  doorObjects.forEach((d, i) => {
+    d.archLight.intensity = state.doorsVisited.has(i) ? 0.3 : 1.0 + 0.3 * Math.sin(t * 3 + i);
+  });
+
+  // ── Door proximity
+  state.nearDoor = null;
+  for (let i = 0; i < DOOR_POSITIONS.length; i++) {
+    const dp = DOOR_POSITIONS[i];
+    const dx = camera.position.x - dp.x;
+    const dz = camera.position.z - dp.z;
+    if (Math.sqrt(dx*dx + dz*dz) < 2.5) {
+      if (!state.doorsVisited.has(i)) {
+        state.nearDoor = i;
+        showPrompt(`Press <b>E</b> to read — ${DOOR_EVENTS[i].title}`);
+      }
+      break;
+    }
+  }
+  if (state.nearDoor === null) hidePrompt();
+
+  // ── Guards AI
+  let guardAlertAny = false;
+  guards.forEach(g => {
+    // Move along path
+    const target = g.path[(g.pathIdx + 1) % g.path.length];
+    const dir = target.clone().sub(g.position);
+    const dist = dir.length();
+    if (dist < 0.3) {
+      g.pathIdx = (g.pathIdx + 1) % g.path.length;
+    } else {
+      dir.normalize();
+      g.position.addScaledVector(dir, g.speed * 60 * dt);
+    }
+
+    g.body.position.copy(g.position);
+    g.body.position.y = 0.8;
+    g.body.lookAt(g.position.clone().add(dir));
+
+    // Spotlight follows guard
+    g.spotLight.position.copy(g.position);
+    g.spotLight.position.y = 1.5;
+    const lookAt = g.position.clone().add(dir.multiplyScalar(5));
+    lookAt.y = 0;
+    g.spotLight.target.position.copy(lookAt);
+    g.spotLight.target.updateMatrixWorld();
+
+    // Check player proximity
+    const gdx = camera.position.x - g.position.x;
+    const gdz = camera.position.z - g.position.z;
+    const gdist = Math.sqrt(gdx*gdx + gdz*gdz);
+
+    if (gdist < 2.5) {
+      g.alerting = true;
+      guardAlertAny = true;
+      takeDamage(18 * dt);
+    } else if (gdist < 4.5) {
+      g.alerting = true;
+      guardAlertAny = true;
+      takeDamage(5 * dt);
+    } else {
+      g.alerting = false;
+    }
+  });
+
+  const alertEl = document.getElementById('guard-alert');
+  alertEl.style.opacity = guardAlertAny ? '1' : '0';
+}
+
+function render() {
+  renderer.render(scene, camera);
+}
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  update(dt);
+  drawMinimap();
+  render();
+}
+
+// ── RESIZE ───────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+// ── KICK OFF ─────────────────────────────────────────────────
+loop(performance.now());
+</script>
+</body>
+</html> 

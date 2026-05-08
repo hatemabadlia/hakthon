@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@theme {
+  --color-algeria-green: #006633;
+  --color-algeria-red: #d21034;
+}

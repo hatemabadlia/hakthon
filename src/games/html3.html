@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Thawra — Kasbah 1956</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&display=swap');
+
+:root{
+  --gold:#c4922a;--gold-dim:rgba(196,146,42,0.25);--gold-faint:rgba(196,146,42,0.08);
+  --bg:#050300;--bg2:#0a0600;--bg3:#100800;
+  --text:#e8d5b0;--text-dim:#9a8560;--text-muted:#5a4220;
+  --green:#2d7a3a;--red:#7a2d2d;--blue:#4488ff;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Crimson Pro',serif;color:var(--text)}
+
+#gc{display:block;width:100vw;height:100vh;cursor:crosshair;background:#000}
+
+#ov{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+
+.hb{
+  position:absolute;background:rgba(5,3,0,0.88);
+  border:1px solid var(--gold-dim);border-radius:8px;
+  padding:5px 12px;font-family:'Space Mono',monospace;
+  font-size:11px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;
+}
+#hloc{top:14px;left:14px}
+#hsc{top:14px;right:140px}
+#hitm{top:14px;right:14px}
+#hbadge{top:40px;left:14px;display:flex;gap:8px;align-items:center;font-size:10px;color:var(--text-muted)}
+#helev{top:40px;right:14px}
+
+#daybar{position:absolute;top:62px;left:14px;right:14px;height:2px;background:rgba(255,255,255,0.06);border-radius:1px}
+#dayfill{height:100%;background:linear-gradient(90deg,var(--gold),#ffe0a0);border-radius:1px;width:60%;transition:width 1s}
+
+#xhair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:12px;height:12px;pointer-events:none}
+#xhair::before,#xhair::after{content:'';position:absolute;background:rgba(196,146,42,0.6);border-radius:1px}
+#xhair::before{width:12px;height:1px;top:5.5px;left:0}
+#xhair::after{width:1px;height:12px;left:5.5px;top:0}
+
+#eprompt{
+  position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);
+  display:none;flex-direction:column;align-items:center;gap:8px;
+}
+#eprompt-key{
+  width:40px;height:40px;border:2px solid var(--gold);border-radius:8px;
+  background:rgba(5,3,0,0.92);display:flex;align-items:center;justify-content:center;
+  font-family:'Space Mono',monospace;font-weight:700;font-size:18px;color:var(--gold);
+  animation:pulse 1.1s infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(196,146,42,0.5)}50%{box-shadow:0 0 0 8px rgba(196,146,42,0)}}
+#eprompt-label{font-family:'Space Mono',monospace;font-size:11px;color:var(--text);letter-spacing:2px;text-transform:uppercase;background:rgba(5,3,0,0.88);padding:4px 12px;border-radius:20px;border:1px solid var(--gold-dim);white-space:nowrap}
+
+#mm{position:absolute;bottom:130px;right:14px;width:110px;height:110px;background:rgba(5,3,0,0.85);border:1px solid var(--gold-dim);border-radius:8px;overflow:hidden}
+
+#detected{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-family:'Space Mono',monospace;font-size:16px;color:#ff4444;letter-spacing:4px;opacity:0;pointer-events:none;transition:opacity 0.4s;white-space:nowrap}
+
+#sflash{position:absolute;top:72px;left:50%;transform:translateX(-50%);font-family:'Space Mono',monospace;font-size:13px;color:var(--green);opacity:0;pointer-events:none;transition:opacity 0.3s;white-space:nowrap}
+
+#mbox{position:absolute;bottom:14px;left:14px;right:14px;background:rgba(5,3,0,0.9);border:1px solid var(--gold-dim);border-radius:10px;padding:11px 16px}
+#mtitle{font-family:'Space Mono',monospace;font-size:9px;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+#mtext{font-size:13px;color:var(--text);line-height:1.5}
+#chint{font-family:'Space Mono',monospace;font-size:10px;color:var(--text-muted);margin-top:5px}
+
+#toast{
+  position:absolute;top:70px;left:50%;transform:translateX(-50%);
+  background:rgba(5,3,0,0.97);border:1px solid var(--green);border-radius:10px;
+  padding:10px 18px;display:flex;align-items:center;gap:12px;
+  pointer-events:none;opacity:0;transition:opacity 0.4s;white-space:nowrap;
+}
+#toast.show{opacity:1}
+.ti{font-size:22px}
+.tt{font-family:'Space Mono',monospace;font-size:12px;color:var(--text)}
+.ts{font-size:10px;color:var(--green);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+
+#intro{
+  position:fixed;inset:0;background:rgba(5,3,0,0.98);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:100;gap:20px;
+}
+.intro-title{font-family:'Space Mono',monospace;font-size:clamp(18px,4vw,36px);color:var(--gold);letter-spacing:6px;text-transform:uppercase;text-align:center}
+.intro-sub{font-size:clamp(14px,2vw,18px);color:var(--text-dim);text-align:center;max-width:500px;line-height:1.7}
+.intro-facts{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+.ifact{background:var(--gold-faint);border:1px solid var(--gold-dim);border-radius:10px;padding:14px 20px;font-size:12px;color:var(--text-dim);text-align:center;max-width:140px}
+.ifact span{display:block;font-size:22px;margin-bottom:6px}
+.start-btn{
+  background:var(--gold);color:var(--bg);border:none;border-radius:10px;
+  padding:14px 40px;font-family:'Space Mono',monospace;font-size:13px;
+  letter-spacing:3px;text-transform:uppercase;cursor:pointer;font-weight:700;
+  transition:all 0.2s;margin-top:8px;
+}
+.start-btn:hover{background:#d4a240;transform:translateY(-2px);box-shadow:0 8px 24px rgba(196,146,42,0.3)}
+.intro-line{width:200px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+
+#dlg-panel{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(180deg,rgba(5,3,0,0) 0%,rgba(5,3,0,0.98) 7%);
+  padding:6px 16px 16px;display:none;pointer-events:all;
+}
+#dlg-inner{border:1px solid rgba(196,146,42,0.3);border-radius:12px;background:rgba(8,5,0,0.97);overflow:hidden}
+
+#dlg-hdr{display:flex;align-items:stretch;border-bottom:1px solid rgba(196,146,42,0.15)}
+#portrait-wrap{width:88px;min-height:88px;background:#0a0601;border-right:1px solid rgba(196,146,42,0.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
+#portrait-canvas{width:88px;height:88px}
+#npc-info{padding:12px 16px;flex:1;display:flex;flex-direction:column;justify-content:center}
+#npc-name{font-size:17px;font-weight:600;color:#f0ddb0;margin-bottom:2px}
+#npc-role{font-family:'Space Mono',monospace;font-size:10px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+#lang-bar{display:flex;gap:6px}
+.lbtn{padding:3px 10px;border-radius:5px;border:1px solid rgba(196,146,42,0.25);background:transparent;font-size:10px;font-family:'Space Mono',monospace;color:var(--text-muted);cursor:pointer;transition:all 0.15s}
+.lbtn.active{background:rgba(196,146,42,0.15);color:var(--gold);border-color:var(--gold)}
+.lbtn:hover{color:var(--gold)}
+
+#dlg-body{padding:14px 16px 10px}
+#dlg-text{font-size:15px;color:var(--text);line-height:1.75;min-height:56px;margin-bottom:12px;border-left:2px solid rgba(196,146,42,0.3);padding-left:12px;font-style:italic}
+#typing-cur{display:inline-block;width:2px;height:14px;background:var(--gold);margin-left:2px;animation:blink 0.7s infinite;vertical-align:middle}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+#q-wrap{display:none}
+#q-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+#q-list{display:flex;flex-direction:column;gap:6px}
+.qbtn{
+  display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;
+  background:var(--gold-faint);border:1px solid rgba(196,146,42,0.15);border-radius:8px;
+  padding:9px 13px;cursor:pointer;font-size:14px;color:var(--text-dim);
+  transition:all 0.15s;font-family:'Crimson Pro',serif;line-height:1.4;
+}
+.qbtn:hover:not(:disabled){background:rgba(196,146,42,0.12);border-color:rgba(196,146,42,0.4);color:var(--text)}
+.qbtn:disabled{opacity:0.3;cursor:not-allowed;text-decoration:line-through}
+.qico{font-size:14px;margin-top:1px;flex-shrink:0}
+
+#dlg-foot{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-top:1px solid rgba(196,146,42,0.1)}
+#badge-area{display:flex;align-items:center;gap:8px;font-family:'Space Mono',monospace;font-size:10px;color:var(--text-muted)}
+#badge-ico{font-size:18px;opacity:0.5}
+#close-btn{background:transparent;border:1px solid rgba(196,146,42,0.2);border-radius:6px;padding:5px 16px;font-family:'Space Mono',monospace;font-size:10px;color:var(--text-muted);cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all 0.15s;pointer-events:all}
+#close-btn:hover{color:var(--gold);border-color:var(--gold)}
+
+#know-panel{
+  position:fixed;inset:0;background:rgba(5,3,0,0.97);
+  display:none;z-index:50;overflow-y:auto;pointer-events:all;padding:30px;
+}
+#know-inner{max-width:700px;margin:0 auto}
+#know-title{font-family:'Space Mono',monospace;font-size:12px;color:var(--gold);letter-spacing:3px;text-transform:uppercase;margin-bottom:24px;padding-bottom:10px;border-bottom:1px solid var(--gold-dim)}
+.know-card{background:var(--gold-faint);border:1px solid var(--gold-dim);border-radius:10px;padding:18px;margin-bottom:16px;opacity:0.3;transition:opacity 0.3s}
+.know-card.unlocked{opacity:1}
+.kc-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.kc-ico{font-size:24px}
+.kc-name{font-size:16px;font-weight:600;color:#f0ddb0}
+.kc-role{font-family:'Space Mono',monospace;font-size:10px;color:var(--gold);letter-spacing:1px;text-transform:uppercase}
+.kc-bio{font-size:13px;color:var(--text-dim);line-height:1.6}
+.kc-locked{font-family:'Space Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase}
+#know-close{position:absolute;top:20px;right:24px;background:transparent;border:1px solid var(--gold-dim);border-radius:6px;padding:6px 16px;font-family:'Space Mono',monospace;font-size:10px;color:var(--text-muted);cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all 0.15s}
+#know-close:hover{color:var(--gold);border-color:var(--gold)}
+
+/* Subtitle for atmospheric text */
+#subtitle{
+  position:absolute;bottom:100px;left:50%;transform:translateX(-50%);
+  font-family:'Crimson Pro',serif;font-size:14px;font-style:italic;
+  color:var(--text-dim);text-align:center;max-width:500px;
+  opacity:0;transition:opacity 1s;pointer-events:none;
+  text-shadow:0 2px 8px rgba(0,0,0,0.8);
+}
+#subtitle.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ── INTRO ── -->
+<div id="intro">
+  <div class="intro-line"></div>
+  <div class="intro-title">ثورة · Thawra · Révolution</div>
+  <div class="intro-sub">Walk the narrow alleys of the Kasbah of Algiers, 1956.<br>Speak with the martyrs of the revolution. Learn their stories.</div>
+  <div class="intro-facts">
+    <div class="ifact"><span>🏙️</span>Kasbah d'Alger<br>1956</div>
+    <div class="ifact"><span>📜</span>3 Historical<br>Figures</div>
+    <div class="ifact"><span>🌍</span>FR · AR · DZ<br>Languages</div>
+    <div class="ifact"><span>🎯</span>Knowledge<br>Badges</div>
+  </div>
+  <button class="start-btn" onclick="startGame()">Entrer dans la Casbah →</button>
+  <div style="font-family:monospace;font-size:10px;color:var(--text-muted);letter-spacing:2px">WASD — MOVE &nbsp;·&nbsp; MOUSE — LOOK &nbsp;·&nbsp; E — TALK &nbsp;·&nbsp; TAB — KNOWLEDGE</div>
+  <div class="intro-line"></div>
+</div>
+
+<!-- ── GAME ── -->
+<canvas id="gc"></canvas>
+
+<!-- ── OVERLAY ── -->
+<div id="ov">
+  <div class="hb" id="hloc">Algiers — Kasbah, 1956</div>
+  <div class="hb" id="hsc">Score: 0</div>
+  <div class="hb" id="hitm">Badges: 0/3</div>
+  <div class="hb" id="helev">Elevation: 0m</div>
+  <div id="daybar"><div id="dayfill"></div></div>
+  <div id="xhair"></div>
+  <div id="eprompt"><div id="eprompt-key">E</div><div id="eprompt-label">—</div></div>
+  <div id="mm"><canvas id="mc" width="110" height="110"></canvas></div>
+  <div id="detected">⚠ DETECTED</div>
+  <div id="sflash">+20 pts</div>
+  <div id="subtitle"></div>
+  <div id="toast"><span class="ti" id="ti">🏅</span><div><div class="tt" id="tt">Badge Unlocked!</div><div class="ts" id="ts">Knowledge +1</div></div></div>
+
+  <!-- Dialogue Panel -->
+  <div id="dlg-panel">
+    <div id="dlg-inner">
+      <div id="dlg-hdr">
+        <div id="portrait-wrap"><canvas id="portrait-canvas" width="88" height="88"></canvas></div>
+        <div id="npc-info">
+          <div id="npc-name">—</div>
+          <div id="npc-role">—</div>
+          <div id="lang-bar">
+            <button class="lbtn active" data-lang="fr">FR</button>
+            <button class="lbtn" data-lang="ar">AR</button>
+            <button class="lbtn" data-lang="dz">DZ</button>
+          </div>
+        </div>
+      </div>
+      <div id="dlg-body">
+        <div id="dlg-text"><span id="typed-text"></span><span id="typing-cur"></span></div>
+        <div id="q-wrap">
+          <div id="q-label">Ask a question ↓</div>
+          <div id="q-list"></div>
+        </div>
+      </div>
+      <div id="dlg-foot">
+        <div id="badge-area"><span id="badge-ico">🏅</span><span id="badge-lbl">Complete dialogue to unlock badge</span></div>
+        <button id="close-btn">Close [Esc]</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mbox">
+    <div id="mtitle">Mission</div>
+    <div id="mtext">Walk through the Kasbah. Approach a glowing figure and press E to speak with a historical figure of the revolution.</div>
+    <div id="chint">WASD — move &nbsp;·&nbsp; Mouse — look &nbsp;·&nbsp; E — talk &nbsp;·&nbsp; Tab — Knowledge Bank &nbsp;·&nbsp; Esc — close</div>
+  </div>
+</div>
+
+<!-- ── KNOWLEDGE PANEL ── -->
+<div id="know-panel" style="position:fixed">
+  <button id="know-close" onclick="toggleKnowledge()">✕ Close</button>
+  <div id="know-inner">
+    <div id="know-title">📚 Knowledge Bank — Revealed Testimonies</div>
+    <div id="know-cards"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// POLYFILLS
+// ═══════════════════════════════════════════════════════════════════════
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    if (w < 2 * r) r = w / 2;
+    if (h < 2 * r) r = h / 2;
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+    return this;
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// NPC DATA
+// ═══════════════════════════════════════════════════════════════════════
+const NPC_DATA = {
+  hassiba:{
+    id:"hassiba",name:"Hassiba Ben Bouali",
+    role:"FLN Bomber Cell — Algiers Network",
+    portrait:{skin:0xc8a070,hair:0x1a0a00,hijab:0x3a5a3a,shirt:0x2a4a2a},
+    badge:{icon:"🌹",label:"Hassiba Ben Bouali — Martyr of Algiers",sub:"Battle of Algiers Network Unlocked"},
+    bio:{
+      fr:"Hassiba Ben Bouali était une militante de 19 ans du réseau FLN d'Alger. Née en 1938, elle rejoignit la résistance urbaine sous Yacef Saâdi et fut tuée lors de la destruction de sa cachette par les parachutistes français.",
+      ar:"حسيبة بن بوعلي كانت ناشطة في شبكة جبهة التحرير الوطني بالجزائر العاصمة، انضمت للمقاومة وهي في التاسعة عشرة من عمرها، واستُشهدت حين فجّر المظليون الفرنسيون مخبأها.",
+      dz:"حسيبة بن بوعلي كانت مناضلة شابة مع شبكة الفلن في العاصمة، دخلت المقاومة وعندها 19 عام، واستُشهدت كي فجّر المظليين الفرنساويين مخبّاها."
+    },
+    questions:[
+      {id:"q1",icon:"👤",
+       text:{fr:"Comment avez-vous rejoint le FLN ?",ar:"كيف انضممتِ إلى جبهة التحرير الوطني؟",dz:"كيفاش دخلتي للفلن؟"},
+       answer:{
+         fr:"J'avais 17 ans quand j'ai vu les images du massacre de Philippeville en 1955. Ce jour-là, j'ai compris que les mots ne suffisaient plus. Mon frère m'a présentée à une cellule étudiante. Nous transportions des messages, des médicaments — parfois des armes dissimulées sous nos vêtements. Les soldats français ne fouillaient pas les femmes voilées.",
+         ar:"كنت في السابعة عشرة حين شاهدت صور مجزرة فيليبفيل عام 1955. أدركت يومها أن الكلمات لم تعد تكفي. أدخلني أخي إلى خلية طلابية، كنا نحمل الرسائل والأدوية وأحياناً الأسلحة مخبأة تحت ملابسنا. الجنود الفرنسيون لم يفتشوا النساء المحجبات.",
+         dz:"كنت في سبعطاش عام كي شفت صور مجزرة فيليبفيل. من يومها فهمت بلي الكلام ما يكفيش. خويا عرفني على خلية طلابية، كنا ننقلو رسائل ودواء وكي كان لازم سلاح مخبا تحت الحوايج. الجنود الفرنساويين ما كانوش يفتشوا المحجبات."
+       }
+      },
+      {id:"q2",icon:"🏙️",
+       text:{fr:"Quelle était votre mission dans la Casbah ?",ar:"ما كانت مهمتكِ في القصبة؟",dz:"شنو كانت مهمتك في القصبة؟"},
+       answer:{
+         fr:"La Casbah était notre forteresse et notre prison à la fois. Mes missions : transporter des messages entre cellules, cacher des combattants blessés chez des familles sûres, passer les checkpoints français avec de faux papiers. Yacef Saâdi nous appelait 'les fantômes de la Casbah'. Les soldats ne pouvaient pas imaginer que de jeunes femmes menaient la résistance.",
+         ar:"كانت القصبة حصننا وسجننا في آنٍ واحد. مهمتي كانت نقل الرسائل بين الخلايا وإيواء الجرحى في البيوت الآمنة والعبور عبر نقاط التفتيش بوثائق مزورة. كان يوسف سعدي يسمينا 'أشباح القصبة'. الجنود لم يتخيلوا أن شابات يقدن المقاومة.",
+         dz:"القصبة كانت حصننا وحبسنا في وقت واحد. مهمتي: ننقل الرسائل بين الخلايا، نخبيو الجرحى في دور أمينة، ونعدوا على نقاط التفتيش بأوراق مزورة. يوسف سعدي كان يسمينا 'أشباح القصبة'. الجنود ما كانوش يتصوروا بلي بنات صغار هما اللي يديروا المقاومة."
+       }
+      },
+      {id:"q3",icon:"🤝",
+       text:{fr:"Parlez-moi de vos camarades.",ar:"حدثيني عن رفاقك.",dz:"حدثيني على رفاقك."},
+       answer:{
+         fr:"Zohra Drif, Djamila Bouhired, Djamila Boupacha — nous étions des étudiantes, des filles de marchands. Ali la Pointe était notre protecteur dans les ruelles. Larbi Ben M'hidi nous enseignait : 'Lancez la révolution comme une bombe et ramassez-la comme une fleur.' Nous savions que nous pourrions ne pas survivre. Mais l'Algérie libre valait tout sacrifice.",
+         ar:"زهرة ظريف، جميلة بوحيرد، جميلة بوباشا... كنا طالبات وبنات تجار. علي لابوانت كان حامينا في الأزقة. لربي بن مهيدي علمنا: 'تطلق الثورة كقنبلة وتلتقطها كزهرة.' كنا نعلم أننا قد لا نبقى أحياء. لكن الجزائر الحرة تستحق كل تضحية.",
+         dz:"زهرة ظريف، جميلة بوحيرد، جميلة بوباشا... كنا طالبات وبنات دكاكنية. علي لابوانت كان يحمينا في الزنقات. لربي بن مهيدي علمنا: 'طلق الثورة كيف القنبلة ولمّها كيف الوردة.' كلنا عارفين بلي يمكن ما نبقاوش. أما الجزائر الحرة تستاهل كل تضحية."
+       }
+      }
+    ]
+  },
+  ali:{
+    id:"ali",name:"Ali la Pointe",
+    role:"FLN Urban Commander — Kasbah",
+    portrait:{skin:0xb08860,hair:0x0a0500,hijab:null,shirt:0x4a2a10},
+    badge:{icon:"⚔️",label:"Ali la Pointe — Lion of the Kasbah",sub:"Urban Guerrilla Network Unlocked"},
+    bio:{
+      fr:"Ali Ammar, dit Ali la Pointe, fut l'un des plus redoutables combattants urbains du FLN à Alger. Fils du peuple, il passa du crime à la résistance armée après sa rencontre avec Larbi Ben M'hidi en prison.",
+      ar:"علي عمار الملقب بـ'علي لابوانت' كان من أشد مقاتلي المقاومة الحضرية لجبهة التحرير الوطني في الجزائر. انتقل من الإجرام إلى المقاومة بعد لقائه بلربي بن مهيدي في السجن.",
+      dz:"علي عمار المعروف بعلي لابوانت كان من أشرس مجاهدي القصبة. من الحبس للمقاومة بعد ما لقا لربي بن مهيدي."
+    },
+    questions:[
+      {id:"q1",icon:"🔄",
+       text:{fr:"Comment êtes-vous passé de criminel à combattant ?",ar:"كيف تحولت من مجرم إلى مجاهد؟",dz:"كيفاش تبدلت من حبسي لمجاهد؟"},
+       answer:{
+         fr:"En prison, j'ai vu comment la France traitait les Algériens — nous étions des sous-hommes dans notre propre pays. Larbi Ben M'hidi est venu me trouver et m'a dit : 'Ta force appartient à l'Algérie, pas aux ruelles.' Cette phrase a changé ma vie. Le FLN m'a donné une cause plus grande que moi-même.",
+         ar:"في السجن رأيت كيف تعامل فرنسا الجزائريين — كنا أنصاف بشر في بلادنا. جاءني لربي بن مهيدي وقال: 'قوتك ملك للجزائر لا للأزقة.' غيّرت هذه الجملة حياتي. أعطتني الجبهة قضية أكبر من نفسي.",
+         dz:"في الحبس شفت كيفاش فرنسا تعامل الجزائريين — كنا مش بشر في بلادنا. لربي بن مهيدي جاءني وقالي: 'قوتك للجزائر مش للزنقات.' هاد الجملة بدّلت حياتي. الفلن عطاني قضية أكبر مني."
+       }
+      },
+      {id:"q2",icon:"🏙️",
+       text:{fr:"Décrivez-moi les ruelles de la Casbah.",ar:"صف لي أزقة القصبة.",dz:"وصف لي زنقات القصبة."},
+       answer:{
+         fr:"Ces ruelles, je les connais mieux que mon propre visage. Elles sont trop étroites pour les chars, trop tortueuses pour les soldats en formation. Nous pouvions traverser toute la Casbah sans jamais toucher une rue ouverte. Les femmes, les vieillards, les enfants — ils nous cachaient, nous nourrissaient. La Casbah entière était notre forteresse vivante.",
+         ar:"هذه الأزقة أعرفها أكثر من وجهي. ضيقة جداً للدبابات وملتوية جداً للجنود في تشكيل. كنا نعبر القصبة كلها دون أن نلمس شارعاً مفتوحاً. النساء والشيوخ والأطفال كانوا يخفوننا ويطعموننا. القصبة كلها كانت قلعتنا الحية.",
+         dz:"هاد الزنقات نعرفهم أكثر من وجهي. ضيقين على الدبابات وملتوين على العسكر. كنا نعدو القصبة كامل بلا ما نلمسو شارع مفتوح. النساء والشيوخ والصغار كانوا يخبونا ويطعمونا. القصبة كامل كانت قلعتنا الحية."
+       }
+      },
+      {id:"q3",icon:"💭",
+       text:{fr:"N'aviez-vous pas peur de mourir ?",ar:"ألم تكن تخشى الموت؟",dz:"ما خفتيش من الموت؟"},
+       answer:{
+         fr:"La peur est pour ceux qui ont quelque chose à perdre dans l'ordre existant. Nous avions déjà tout perdu — notre dignité, nos terres, notre langue dans les écoles. La mort en combattant était une libération comparée à la vie sous l'humiliation coloniale. Je préférais mourir debout que vivre à genoux.",
+         ar:"الخوف لمن لديه ما يخسره في النظام القائم. نحن فقدنا كل شيء بالفعل — كرامتنا وأرضنا ولغتنا في المدارس. الموت مقاتلاً كان تحرراً مقارنة بالحياة تحت الإهانة الاستعمارية. فضلت الموت واقفاً على العيش راكعاً.",
+         dz:"الخوف لمن عنده شي يخسره. إحنا خسرنا كل شي من الأول — كرامتنا وأرضنا ولغتنا في المدارس. الموت وأنت تقاوم أحسن من العيش تحت الذل. فضلت نموت واقف على نعيش راكع."
+       }
+      }
+    ]
+  },
+  larbi:{
+    id:"larbi",name:"Larbi Ben M'hidi",
+    role:"FLN Co-Founder — Zone 5 Commander",
+    portrait:{skin:0xb89068,hair:0x150a00,hijab:null,shirt:0x1a2a1a},
+    badge:{icon:"🌟",label:"Larbi Ben M'hidi — Symbol of the Revolution",sub:"FLN Founding Circle Unlocked"},
+    bio:{
+      fr:"Mohamed Larbi Ben M'hidi, co-fondateur du FLN et l'une des 6 figures historiques de Novembre, organisa la Bataille d'Alger. Capturé par les parachutistes français en 1957, il fut assassiné en prison et sa mort déguisée en suicide.",
+      ar:"محمد لعربي بن مهيدي، المؤسس المشارك لجبهة التحرير الوطني وأحد أبطال نوفمبر الستة، نظّم معركة الجزائر. اعتُقل عام 1957 واغتيل في السجن وزُوِّرت وفاته على أنها انتحار.",
+      dz:"لعربي بن مهيدي، واحد من ستة ديال نوفمبر ومؤسس الفلن، نظّم معركة الجزائر. اعتقلوه عام 1957 وقتلوه في الحبس وزوّروا موته على أنه انتحار."
+    },
+    questions:[
+      {id:"q1",icon:"📅",
+       text:{fr:"Qu'est-ce qui a motivé le 1er novembre 1954 ?",ar:"ما الذي دفع إلى الأول من نوفمبر 1954؟",dz:"شنو دفع لأول نوفمبر 1954؟"},
+       answer:{
+         fr:"Cent-vingt-quatre ans d'occupation. Des millions d'Algériens appauvris pour enrichir une colonie. Le massacre de Sétif en 1945 — 45 000 morts pour avoir réclamé la liberté. Nous avons essayé les voies politiques, les pétitions. Paris n'a jamais répondu. Alors le 1er novembre n'était pas un début — c'était une conclusion inévitable.",
+         ar:"مئة وأربعة وعشرون عاماً من الاحتلال. ملايين الجزائريين أُفقروا لإثراء مستعمرة. مجزرة سطيف 1945 — خمسة وأربعون ألف شهيد لأنهم طالبوا بالحرية. جربنا السبل السياسية والعرائض. باريس لم تستجب قط. فأول نوفمبر لم يكن بداية — بل كان خلاصة حتمية.",
+         dz:"مئة وأربعة وعشرين عام احتلال. ملايين الجزائريين فقروا باش يغنوا المستعمرة. مجزرة سطيف 1945 — خمسة وأربعين ألف شهيد علاش طالبوا بالحرية. جربنا السياسة والعرائض. باريس ما جاوبتش. فأول نوفمبر ما كانش بداية — كان نتيجة حتمية."
+       }
+      },
+      {id:"q2",icon:"🌹",
+       text:{fr:"'Lancez la révolution comme une bombe...' Expliquez.",ar:"'أطلق الثورة كقنبلة...' وضّح.",dz:"'طلق الثورة كيف القنبلة...' فسّر."},
+       answer:{
+         fr:"'Lancez la révolution comme une bombe et ramassez-la comme une fleur.' Cette phrase, je l'ai dite pour enseigner que la violence révolutionnaire n'est pas une fin en soi — elle sert à briser le statu quo colonial, pour que la politique puisse fleurir. Nous ne combattions pas pour détruire. L'indépendance devait être le début d'une renaissance.",
+         ar:"'أطلق الثورة كقنبلة والتقطها كزهرة.' قلت هذا لأعلّم رفاقي أن العنف الثوري ليس غاية في ذاته، بل يخدم كسر الستاتيكو الاستعماري حتى تزهر السياسة. لم نكن نقاتل لندمر. الاستقلال يجب أن يكون بداية نهضة.",
+         dz:"'طلق الثورة كيف القنبلة ولمّها كيف الوردة.' قلت هاد الكلام باش نفهّم رفاقي بلي العنف الثوري ما هوش غاية، يخدم لكسر الوضع الاستعماري باش تزهر السياسة. ما كناش نحاربو باش ندمروا. الاستقلال لازم يكون بداية نهضة."
+       }
+      },
+      {id:"q3",icon:"🇩🇿",
+       text:{fr:"Quel message laissez-vous à l'Algérie ?",ar:"ما رسالتك للجزائر؟",dz:"شنو رسالتك للجزائر؟"},
+       answer:{
+         fr:"Dites aux jeunes Algériens : votre identité n'est pas négociable. L'arabe, le berbère, l'islam, la Méditerranée — tout cela est vous. Ne laissez personne vous apprendre à avoir honte de ce que vous êtes. Nous avons payé ce droit de notre sang. L'Algérie que nous rêvions était libre, juste, et belle. Faites qu'elle le soit.",
+         ar:"قولوا للشباب الجزائري: هويتكم غير قابلة للتفاوض. العربية والأمازيغية والإسلام والمتوسط — هذا كله أنتم. لا تدعوا أحداً يعلمكم الخجل مما أنتم عليه. دفعنا هذا الحق بدمائنا. الجزائر التي حلمنا بها كانت حرة وعادلة وجميلة. اجعلوها كذلك.",
+         dz:"قولو للشباب الجزائري: هويتكم ما تتفاوضش. العربية والأمازيغية والإسلام والمتوسط — هذا كله أنتم. ما تخلوش حد يعلمكم الخجل من روحكم. دفعنا هاد الحق بدمنا. الجزائر اللي حلمنا بيها كانت حرة وعادلة وزينة. خليوها هكذا."
+       }
+      }
+    ]
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// DIALOGUE ENGINE
+// ═══════════════════════════════════════════════════════════════════════
+class DialogueSystem {
+  constructor(){
+    this.active=false; this.npc=null; this.lang='fr';
+    this.askedQ=new Set(); this.typingTimer=null;
+    this.badgesUnlocked=new Set();
+    this.panel=document.getElementById('dlg-panel');
+    this._bindUI();
+  }
+
+  _bindUI(){
+    document.getElementById('close-btn').onclick=()=>this.close();
+    document.querySelectorAll('.lbtn').forEach(b=>{
+      b.onclick=()=>{
+        this.lang=b.dataset.lang;
+        document.querySelectorAll('.lbtn').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        if(this.npc) this._showBio();
+      };
+    });
+  }
+
+  open(npc){
+    this.active=true; this.npc=npc; this.askedQ.clear();
+    dialogOpen=true;
+    if(pointerLocked) document.exitPointerLock();
+    this._drawPortrait(npc);
+    document.getElementById('npc-name').textContent=npc.name;
+    document.getElementById('npc-role').textContent=npc.role;
+    document.getElementById('badge-ico').textContent=npc.badge.icon;
+    document.getElementById('badge-lbl').textContent='Complete all questions to unlock badge';
+    document.getElementById('q-wrap').style.display='none';
+    this.panel.style.display='block';
+    this._showBio();
+  }
+
+  close(){
+    this.active=false; this.npc=null; dialogOpen=false;
+    this.panel.style.display='none';
+    if(this.typingTimer) clearTimeout(this.typingTimer);
+  }
+
+  _showBio(){
+    document.getElementById('q-wrap').style.display='none';
+    this._typeText(this.npc.bio[this.lang], ()=>this._renderQuestions());
+  }
+
+  _renderQuestions(){
+    const wrap=document.getElementById('q-wrap');
+    const list=document.getElementById('q-list');
+    wrap.style.display='block'; list.innerHTML='';
+    this.npc.questions.forEach(q=>{
+      const btn=document.createElement('button');
+      btn.className='qbtn';
+      const done=this.askedQ.has(q.id);
+      btn.innerHTML=`<span class="qico">${q.icon}</span><span>${q.text[this.lang]}</span>`;
+      btn.disabled=done;
+      btn.onclick=()=>this._answerQ(q,btn);
+      list.appendChild(btn);
+    });
+  }
+
+  _answerQ(q,btn){
+    btn.disabled=true;
+    this.askedQ.add(q.id);
+    document.getElementById('q-wrap').style.display='none';
+    this._typeText(q.answer[this.lang],()=>{
+      this._renderQuestions();
+      if(this.askedQ.size===this.npc.questions.length) this._tryUnlock();
+    });
+  }
+
+  _typeText(text,onDone){
+    if(this.typingTimer) clearTimeout(this.typingTimer);
+    const el=document.getElementById('typed-text');
+    el.textContent=''; let i=0;
+    const tick=()=>{
+      if(i<=text.length){ el.textContent=text.slice(0,i); i++; this.typingTimer=setTimeout(tick,16); }
+      else if(onDone) onDone();
+    };
+    tick();
+  }
+
+  _tryUnlock(){
+    if(this.badgesUnlocked.has(this.npc.id)) return;
+    this.badgesUnlocked.add(this.npc.id);
+    const b=this.npc.badge;
+    document.getElementById('badge-lbl').textContent=b.label;
+    document.getElementById('badge-ico').textContent=b.icon;
+    document.getElementById('ti').textContent=b.icon;
+    document.getElementById('tt').textContent=b.label;
+    document.getElementById('ts').textContent=b.sub;
+    const toast=document.getElementById('toast');
+    toast.classList.add('show');
+    score+=30;
+    badgesEarned++;
+    document.getElementById('hitm').textContent='Badges: '+badgesEarned+'/3';
+    updateKnowledgeCards();
+    flashScore('+30 pts — '+b.icon+' Badge Unlocked!','#2d7a3a');
+    setTimeout(()=>toast.classList.remove('show'),3500);
+    if(audioCtx) playChime();
+  }
+
+  _drawPortrait(npc){
+    const cv=document.getElementById('portrait-canvas');
+    const ctx=cv.getContext('2d'); const p=npc.portrait;
+    const skinH=`#${p.skin.toString(16).padStart(6,'0')}`;
+    const shirtH=`#${p.shirt.toString(16).padStart(6,'0')}`;
+    const hairH=`#${(p.hair||0x1a0a00).toString(16).padStart(6,'0')}`;
+
+    ctx.fillStyle='#0a0601'; ctx.fillRect(0,0,88,88);
+
+    ctx.fillStyle=shirtH;
+    ctx.beginPath(); ctx.ellipse(44,90,32,20,0,0,Math.PI*2); ctx.fill();
+
+    ctx.fillStyle=skinH; ctx.fillRect(39,56,10,18);
+
+    ctx.beginPath(); ctx.ellipse(44,44,17,20,0,0,Math.PI*2); ctx.fill();
+
+    if(p.hijab){
+      const hijabH=`#${p.hijab.toString(16).padStart(6,'0')}`;
+      ctx.fillStyle=hijabH;
+      ctx.beginPath(); ctx.ellipse(44,38,21,22,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(44,58,22,16,0,0,Math.PI); ctx.fill();
+      ctx.fillStyle=skinH;
+      ctx.beginPath(); ctx.ellipse(44,46,13,15,0,-0.15,Math.PI*1.15); ctx.fill();
+    } else {
+      ctx.fillStyle=hairH;
+      ctx.beginPath(); ctx.ellipse(44,30,18,13,0,Math.PI,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(30,40,6,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(58,40,6,0,Math.PI*2); ctx.fill();
+    }
+
+    ctx.fillStyle='#1a0a00';
+    ctx.beginPath(); ctx.ellipse(38,43,3,2.5,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(50,43,3,2.5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.arc(39,42,1,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(51,42,1,0,Math.PI*2); ctx.fill();
+
+    ctx.strokeStyle='rgba(0,0,0,0.3)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(44,52,5,0.1,Math.PI-0.1); ctx.stroke();
+
+    const g=ctx.createRadialGradient(44,44,5,44,44,44);
+    g.addColorStop(0,'rgba(196,146,42,0)');
+    g.addColorStop(1,'rgba(196,146,42,0.18)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,88,88);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// THREE.JS SETUP
+// ═══════════════════════════════════════════════════════════════════════
+const canvas=document.getElementById('gc');
+
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x050200);
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x150a00,0.035);
+
+const camera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,0.05,80);
+camera.position.set(0,1.65,0);
+
+const clock=new THREE.Clock();
+
+// ── LIGHTING ──
+const ambient=new THREE.AmbientLight(0x4d3010,1.0); scene.add(ambient);
+const sun=new THREE.DirectionalLight(0xffe0a0,0.7);
+sun.position.set(8,14,8); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-35; sun.shadow.camera.right=35;
+sun.shadow.camera.top=35; sun.shadow.camera.bottom=-35;
+sun.shadow.camera.near=0.5; sun.shadow.camera.far=60;
+scene.add(sun);
+const moonLight=new THREE.DirectionalLight(0x203060,0.0);
+moonLight.position.set(-8,10,-5); scene.add(moonLight);
+
+const lanternLight=new THREE.PointLight(0xffa040,2.2,8);
+lanternLight.castShadow=true; lanternLight.shadow.mapSize.set(512,512);
+camera.add(lanternLight); lanternLight.position.set(0.3,-0.2,-0.5);
+scene.add(camera);
+
+// Stars
+const starPos=[];
+for(let i=0;i<1500;i++) starPos.push((Math.random()-.5)*100,(4+Math.random()*20),(Math.random()-.5)*100);
+const starGeo=new THREE.BufferGeometry();
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:0.07,transparent:true,opacity:0}));
+scene.add(stars);
+
+// ── TEXTURES ──
+function mkTex(size,fn){
+  const c=document.createElement('canvas'); c.width=c.height=size;
+  fn(c.getContext('2d'),size);
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+
+const wallTex=mkTex(512,(ctx,s)=>{
+  ctx.fillStyle='#8a7055'; ctx.fillRect(0,0,s,s);
+  for(let r=0;r<32;r++){const off=r%2*32;
+    for(let c=-1;c<17;c++){
+      const v=((Math.random()*30-15)|0);
+      ctx.fillStyle=`rgb(${138+v},${112+v},${85+v})`;
+      ctx.fillRect(c*32+off+1,r*16+1,30,14);
+      ctx.strokeStyle='rgba(0,0,0,0.28)'; ctx.lineWidth=1;
+      ctx.strokeRect(c*32+off,r*16,32,16);
+    }
+  }
+}); wallTex.repeat.set(4,2);
+
+const wallTex2=mkTex(512,(ctx,s)=>{
+  ctx.fillStyle='#6e5842'; ctx.fillRect(0,0,s,s);
+  for(let r=0;r<24;r++){const off=r%2*40;
+    for(let c=-1;c<14;c++){
+      const v=((Math.random()*24-12)|0);
+      ctx.fillStyle=`rgb(${110+v},${88+v},${66+v})`;
+      ctx.fillRect(c*40+off+1,r*21+1,38,19);
+      ctx.strokeStyle='rgba(0,0,0,0.22)'; ctx.lineWidth=1;
+      ctx.strokeRect(c*40+off,r*21,40,21);
+    }
+  }
+}); wallTex2.repeat.set(6,2);
+
+const floorTex=mkTex(512,(ctx,s)=>{
+  ctx.fillStyle='#2a1f10'; ctx.fillRect(0,0,s,s);
+  for(let i=0;i<16;i++)for(let j=0;j<16;j++){
+    const v=((Math.random()*18-9)|0);
+    ctx.fillStyle=`rgb(${42+v},${31+v},${16+v})`;
+    ctx.fillRect(i*32,j*32,31,31);
+    ctx.strokeStyle='rgba(0,0,0,0.3)'; ctx.lineWidth=1;
+    ctx.strokeRect(i*32,j*32,32,32);
+  }
+}); floorTex.repeat.set(20,20);
+
+const doorTex=mkTex(256,(ctx,s)=>{
+  ctx.fillStyle='#2a1400'; ctx.fillRect(0,0,s,s);
+  ctx.strokeStyle='#5a3010'; ctx.lineWidth=4;
+  ctx.strokeRect(8,8,s-16,s-16);
+  ctx.beginPath(); ctx.moveTo(s/2,12); ctx.lineTo(s/2,s-12);
+  ctx.strokeStyle='rgba(90,48,16,0.6)'; ctx.lineWidth=3; ctx.stroke();
+  for(let i=0;i<6;i++){
+    ctx.fillStyle=`rgba(196,146,42,${0.08+Math.random()*0.08})`;
+    ctx.fillRect(14,14+i*38,s/2-22,34); ctx.fillRect(s/2+6,14+i*38,s/2-22,34);
+  }
+  ctx.fillStyle='rgba(196,146,42,0.5)'; ctx.beginPath();
+  ctx.arc(s/2+28,s/2,6,0,Math.PI*2); ctx.fill();
+});
+
+const graffitiTex=mkTex(256,(ctx,s)=>{
+  ctx.fillStyle='rgba(0,0,0,0)';
+  ctx.clearRect(0,0,s,s);
+  ctx.fillStyle='rgba(180,40,40,0.7)';
+  ctx.font='bold 28px serif';
+  ctx.fillText('تحيا',20,60);
+  ctx.fillStyle='rgba(40,120,40,0.7)';
+  ctx.fillText('الجزائر',20,100);
+  ctx.fillStyle='rgba(196,146,42,0.5)';
+  ctx.font='16px monospace';
+  ctx.fillText('1 Nov 1954',20,140);
+  ctx.fillText('FLN',20,170);
+});
+
+// ── MATERIALS ──
+const WMAT =new THREE.MeshLambertMaterial({map:wallTex});
+const WMAT2=new THREE.MeshLambertMaterial({map:wallTex2});
+const FMAT =new THREE.MeshLambertMaterial({map:floorTex});
+const CMAT =new THREE.MeshLambertMaterial({color:0x050300});
+const DMAT =new THREE.MeshLambertMaterial({map:doorTex,emissive:0xc4922a,emissiveIntensity:0.25});
+const GRAFMAT=new THREE.MeshLambertMaterial({map:graffitiTex,transparent:true,opacity:0.8});
+
+// ── COLLISION SYSTEM ──
+const colliders=[];
+
+function box(w,h,d,mat,x,y,z,addCollider=true){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true;
+  scene.add(m);
+  if(addCollider){
+    colliders.push({
+      minX:x-w/2-0.3, maxX:x+w/2+0.3,
+      minZ:z-d/2-0.3, maxZ:z+d/2+0.3,
+      minY:y-h/2, maxY:y+h/2
+    });
+  }
+  return m;
+}
+
+function checkCollision(newX,newZ){
+  for(const c of colliders){
+    if(newX>c.minX&&newX<c.maxX&&newZ>c.minZ&&newZ<c.maxZ) return true;
+  }
+  return false;
+}
+
+// ── TERRAIN ELEVATION FUNCTION ──
+function getElevation(x,z){
+  // Upper Casbah (north) is higher, lower Casbah (south) is lower
+  const base = Math.max(0, (-z + 22) * 0.04); // slope down toward sea (south)
+  // Add some noise for stairs and terraces
+  const noise = Math.sin(x*0.5)*Math.cos(z*0.5)*0.15;
+  // Staircase zones
+  if(Math.abs(x-(-6))<2 && z<-5) return base + 0.4 + noise; // stairs near Hassiba
+  if(Math.abs(x-8)<2 && z<-8) return base + 0.3 + noise;   // stairs near Ali
+  if(Math.abs(x-(-2))<2 && z>10) return base + 0.5 + noise; // stairs near Larbi
+  return base + noise;
+}
+
+// ── WORLD ──
+box(60,0.1,60,FMAT,0,-0.05,0,false);
+box(60,0.1,60,CMAT,0,8,0,false);
+
+// Outer walls
+box(60,6,0.3,WMAT,0,3,-30,true); box(60,6,0.3,WMAT,0,3,30,true);
+box(0.3,6,60,WMAT,-30,3,0,true); box(0.3,6,60,WMAT,30,3,0,true);
+
+// Real Kasbah wall layout — narrow winding alleys
+const WALLS=[
+  // Main alley divisions
+  [0.3,3.5,12,WMAT2,-8,1.75,0],[0.3,3.5,12,WMAT2,8,1.75,0],
+  [12,3.5,0.3,WMAT2,0,1.75,-8],[12,3.5,0.3,WMAT2,0,1.75,8],
+  // Cross alleys
+  [0.3,3.5,8,WMAT2,-14,1.75,4],[0.3,3.5,8,WMAT2,14,1.75,-4],
+  [8,3.5,0.3,WMAT2,4,1.75,-14],[8,3.5,0.3,WMAT2,-4,1.75,14],
+  // Inner maze
+  [0.3,3.5,6,WMAT2,-12,1.75,-6],[0.3,3.5,6,WMAT2,12,1.75,6],
+  [6,3.5,0.3,WMAT2,-8,1.75,12],[6,3.5,0.3,WMAT2,8,1.75,-12],
+  [0.3,3.5,5,WMAT2,10,1.75,-7],[0.3,3.5,5,WMAT2,-10,1.75,7],
+  [5,3.5,0.3,WMAT2,7,1.75,10],[5,3.5,0.3,WMAT2,-7,1.75,-10],
+  [0.3,3.5,10,WMAT2,16,1.75,2],[10,3.5,0.3,WMAT2,-2,1.75,16],
+  // Sabat (covered passages) — lower height
+  [4,2.2,0.3,WMAT2,-4,1.1,-4],[0.3,2.2,4,WMAT2,4,1.1,4],
+  [3,2.2,0.3,WMAT2,6,1.1,-6],[0.3,2.2,3,WMAT2,-6,1.1,6],
+  // Terraced house dividers
+  [0.2,2.5,3,WMAT,-5,1.25,-10],[0.2,2.5,3,WMAT,5,1.25,10],
+  [3,2.5,0.2,WMAT,-10,1.25,5],[3,2.5,0.2,WMAT,10,1.25,-5],
+];
+WALLS.forEach(w=>box(...w));
+
+// Window shutters with mashrabiya (wooden lattice)
+const shutterMat=new THREE.MeshLambertMaterial({color:0x4a3a2a});
+[-6,6,-12,12].forEach(x=>{
+  [-6,6,-10,10].forEach(z=>{
+    const win=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.8,0.08),shutterMat);
+    win.position.set(x+(Math.random()-.5)*0.5,2.5+Math.random()*0.8,z+(Math.random()-.5)*0.5);
+    scene.add(win);
+    // Mashrabiya overhang
+    const overhang=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.05,0.4),shutterMat);
+    overhang.position.set(win.position.x,win.position.y+0.45,win.position.z+0.2);
+    scene.add(overhang);
+  });
+});
+
+// Arched doorways — Ottoman style
+const archPositions=[{x:-8,z:-8},{x:8,z:8},{x:-18,z:0},{x:18,z:0},{x:0,z:-18},{x:0,z:18}];
+archPositions.forEach(p=>{
+  const archMat=new THREE.MeshLambertMaterial({color:0x5a3a1a});
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.1,8,20,Math.PI),archMat);
+  arch.position.set(p.x,3.2,p.z); arch.rotation.z=Math.PI; scene.add(arch);
+  const doorM=new THREE.Mesh(new THREE.BoxGeometry(1.4,3,0.15),DMAT);
+  doorM.position.set(p.x,1.5,p.z); scene.add(doorM);
+  
+  // Graffiti near some doors
+  if(Math.random()>0.5){
+    const graf=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.8),GRAFMAT);
+    graf.position.set(p.x+1.6,2,p.z);
+    graf.rotation.y=-Math.PI/2;
+    scene.add(graf);
+  }
+});
+
+// Street lamps — warm Ottoman lanterns
+const streetLights=[];
+const lampPositions=[[-6,-6],[6,6],[13,-11],[-13,11],[0,-16],[0,16],[-19,0],[19,0],[-9,15],[9,-15],[3,3],[-3,-3]];
+lampPositions.forEach(([x,z])=>{
+  const pl=new THREE.PointLight(0xff9030,1.5,7); pl.position.set(x,3.2,z); scene.add(pl);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,3.2),new THREE.MeshLambertMaterial({color:0x3d2a00}));
+  pole.position.set(x,1.6,z); scene.add(pole);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.15,8,8),new THREE.MeshLambertMaterial({color:0xffa040,emissive:0xffa040,emissiveIntensity:1.2}));
+  lamp.position.set(x,3.2,z); scene.add(lamp);
+  // Lantern frame
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.35,0.25),new THREE.MeshLambertMaterial({color:0x2a1a00,wireframe:true}));
+  frame.position.set(x,3.2,z); scene.add(frame);
+  streetLights.push(pl);
+});
+
+// Fountains — public water points (sabil)
+const fountains=[];
+[{x:-12,z:0},{x:12,z:0},{x:0,z:12}].forEach((p,i)=>{
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.8,0.4,8),new THREE.MeshLambertMaterial({color:0x6a5a4a}));
+  base.position.set(p.x,0.2,p.z); scene.add(base);
+  const bowl=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.3,0.3,8),new THREE.MeshLambertMaterial({color:0x5a8a9a}));
+  bowl.position.set(p.x,0.55,p.z); scene.add(bowl);
+  const water=new THREE.Mesh(new THREE.CircleGeometry(0.4,16),new THREE.MeshLambertMaterial({color:0x3a6a8a,transparent:true,opacity:0.7}));
+  water.rotation.x=-Math.PI/2; water.position.set(p.x,0.72,p.z); scene.add(water);
+  const glow=new THREE.PointLight(0x4a8aaa,0.5,3); glow.position.set(p.x,1,p.z); scene.add(glow);
+  fountains.push({base,bowl,water,glow});
+});
+
+// Staircases — the Casbah is famous for its stairs
+const stairs=[];
+for(let i=0;i<5;i++){
+  const sx=-6+Math.sin(i*1.2)*8;
+  const sz=-15+i*6;
+  for(let step=0;step<8;step++){
+    const stepMesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.15,0.4),new THREE.MeshLambertMaterial({color:0x6a5a4a}));
+    stepMesh.position.set(sx,step*0.15,sz+step*0.35);
+    stepMesh.receiveShadow=true;
+    scene.add(stepMesh);
+    colliders.push({
+      minX:sx-0.8, maxX:sx+0.8,
+      minZ:sz+step*0.35-0.25, maxZ:sz+step*0.35+0.25,
+      minY:step*0.15, maxY:step*0.15+0.2
+    });
+  }
+  stairs.push({x:sx,z:sz});
+}
+
+// ── PAMPHLETS ──
+const PAMP_POSITIONS=[{x:4,z:-11},{x:-11,z:4},{x:15,z:13},{x:-15,z:-13}];
+const pamphlets=[];
+const particles=[];
+
+function spawnParticles(pos){
+  const chars=['ح','ر','ي','ة','١','٩','٦','٢','ث','و','ر','ة','ج','ز','ا','ئ','ر'];
+  const g=new THREE.Group(); g.position.copy(pos); scene.add(g);
+  const items=[];
+  for(let i=0;i<24;i++){
+    const cv=document.createElement('canvas'); cv.width=cv.height=64;
+    const ctx=cv.getContext('2d');
+    ctx.fillStyle=`rgba(196,146,42,${0.7+Math.random()*0.3})`;
+    ctx.font=`bold ${26+Math.floor(Math.random()*18)}px serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(chars[i%chars.length],32,32);
+    const tex=new THREE.CanvasTexture(cv);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:1}));
+    const angle=Math.random()*Math.PI*2;
+    const spd=1.5+Math.random()*2.5;
+    sp.scale.set(0.5,0.5,1);
+    sp.position.set(0,0.2,0);
+    g.add(sp);
+    items.push({sp,vx:Math.cos(angle)*spd,vy:1.5+Math.random()*2.5,vz:Math.sin(angle)*spd,age:0});
+  }
+  particles.push({g,items,done:false});
+}
+
+PAMP_POSITIONS.forEach((p,i)=>{
+  const m=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.02,0.4),new THREE.MeshLambertMaterial({color:0xf0ddb0,emissive:0xc4922a,emissiveIntensity:0.6}));
+  m.position.set(p.x,0.18,p.z); m.castShadow=true;
+  const gl=new THREE.PointLight(0xc4922a,1.5,3); gl.position.set(p.x,0.8,p.z);
+  scene.add(m); scene.add(gl);
+  pamphlets.push({mesh:m,glow:gl,collected:false,id:i});
+});
+
+// ── EVENT DOORS ──
+const EVENTS=[
+  {pos:{x:-19,z:-19},title:"1er Novembre 1954",text:"Le FLN lance 70 attaques simultanées. La guerre d'indépendance commence. La France appelle ça 'Toussaint Rouge'.",choices:["Étudier la déclaration du FLN (+20)","Continuer"]},
+  {pos:{x:19,z:-19},title:"Bataille d'Alger, 1956–57",text:"Le général Massu déploie ses parachutistes dans la Casbah. Le réseau FLN de Yacef Saâdi résiste dans les ruelles.",choices:["Étudier les tactiques de résistance (+20)","Continuer"]},
+  {pos:{x:-19,z:19},title:"Accords d'Évian, Mars 1962",text:"Après 8 ans et 1,5 million de morts, la France signe les Accords d'Évian. Le 5 juillet 1962 — 132 ans après l'invasion — l'Algérie est libre.",choices:["Étudier le chemin vers l'indépendance (+20)","Terminer la mission"]},
+];
+const eventDoors=[];
+EVENTS.forEach(ev=>{
+  const door=new THREE.Mesh(new THREE.BoxGeometry(1.3,2.8,0.18),DMAT);
+  door.position.set(ev.pos.x,1.4,ev.pos.z); door.castShadow=true; scene.add(door);
+  const gl=new THREE.PointLight(0xc4922a,2,6); gl.position.set(ev.pos.x,2.5,ev.pos.z); scene.add(gl);
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(0.72,

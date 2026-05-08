@@ -1,0 +1,725 @@
+
+<h2 class="sr-only">واجهة إعداد الاختبار التجريبي — اختر المادة والسنة والدروس وعدد الأسئلة والوقت لمحاكاة الامتحان</h2>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+
+  .qz-root { font-family: 'Tajawal', sans-serif; direction: rtl; padding: 1.5rem 0; }
+
+  .qz-stepper { display: flex; align-items: center; gap: 0; margin-bottom: 2rem; }
+  .qz-step-item { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; position: relative; }
+  .qz-step-item:not(:last-child)::after {
+    content: ''; position: absolute; top: 16px; left: 50%;
+    width: 100%; height: 1px; background: var(--color-border-tertiary); z-index: 0;
+  }
+  .qz-step-dot {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1.5px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 500; color: var(--color-text-secondary);
+    z-index: 1; transition: all 0.2s;
+  }
+  .qz-step-dot.active { background: #006633; border-color: #006633; color: white; }
+  .qz-step-dot.done { background: #EAF3DE; border-color: #3B6D11; color: #27500A; }
+  .qz-step-lbl { font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; }
+  .qz-step-lbl.active { color: #006633; font-weight: 500; }
+
+  .qz-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .qz-card-title {
+    font-size: 16px; font-weight: 500; color: var(--color-text-primary);
+    margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;
+  }
+  .qz-card-title i { font-size: 18px; color: #006633; }
+
+  .qz-module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .qz-module-btn {
+    border: 1.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-primary);
+    padding: 14px 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .qz-module-btn:hover { border-color: #006633; background: #EAF3DE; }
+  .qz-module-btn.selected { border-color: #006633; background: #EAF3DE; border-width: 2px; }
+  .qz-module-btn .mod-icon { font-size: 22px; margin-bottom: 6px; }
+  .qz-module-btn .mod-name { font-size: 14px; font-weight: 500; color: var(--color-text-primary); line-height: 1.4; }
+  .qz-module-btn .mod-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+  .qz-module-btn.selected .mod-name { color: #27500A; }
+
+  .qz-year-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .qz-pill {
+    padding: 7px 16px;
+    border-radius: 99px;
+    border: 1px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    font-size: 13px; font-weight: 500;
+    color: var(--color-text-secondary);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .qz-pill:hover { border-color: #006633; color: #006633; }
+  .qz-pill.selected { background: #006633; border-color: #006633; color: white; }
+
+  .qz-lesson-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+  .qz-lesson-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--border-radius-md);
+    border: 0.5px solid var(--color-border-tertiary);
+    cursor: pointer; transition: all 0.15s;
+    background: var(--color-background-primary);
+  }
+  .qz-lesson-item:hover { background: var(--color-background-secondary); }
+  .qz-lesson-item.selected { background: #EAF3DE; border-color: #3B6D11; }
+  .qz-lesson-checkbox {
+    width: 18px; height: 18px; border-radius: 4px;
+    border: 1.5px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .qz-lesson-item.selected .qz-lesson-checkbox { background: #006633; border-color: #006633; }
+  .qz-lesson-item.selected .qz-lesson-checkbox::after { content: ''; display: block; width: 5px; height: 9px; border: 2px solid white; border-top: none; border-left: none; transform: rotate(45deg) translateY(-1px); }
+  .qz-lesson-name { font-size: 14px; color: var(--color-text-primary); }
+  .qz-lesson-item.selected .qz-lesson-name { color: #27500A; font-weight: 500; }
+
+  .qz-sel-all {
+    font-size: 12px; color: #006633; cursor: pointer;
+    margin-bottom: 8px; display: inline-block; font-weight: 500;
+  }
+
+  .qz-range-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+  .qz-range-label { font-size: 14px; color: var(--color-text-secondary); min-width: 120px; text-align: right; }
+  .qz-range-row input[type=range] { flex: 1; }
+  .qz-range-val { font-size: 15px; font-weight: 500; color: var(--color-text-primary); min-width: 60px; }
+
+  .qz-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
+  .qz-summary-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px; text-align: center; }
+  .qz-summary-val { font-size: 20px; font-weight: 700; color: #006633; margin-bottom: 2px; }
+  .qz-summary-lbl { font-size: 12px; color: var(--color-text-secondary); }
+
+  .qz-start-btn {
+    width: 100%; padding: 14px;
+    background: #006633; color: white;
+    border: none; border-radius: var(--border-radius-lg);
+    font-family: 'Tajawal', sans-serif;
+    font-size: 16px; font-weight: 700;
+    cursor: pointer; transition: opacity 0.2s;
+    margin-top: 1rem;
+  }
+  .qz-start-btn:hover { opacity: 0.9; }
+  .qz-start-btn:disabled { background: var(--color-background-secondary); color: var(--color-text-tertiary); cursor: not-allowed; }
+
+  .qz-nav { display: flex; gap: 10px; margin-top: 1rem; }
+  .qz-btn-back {
+    flex: 1; padding: 11px;
+    border: 0.5px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    border-radius: var(--border-radius-md);
+    font-family: 'Tajawal', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; color: var(--color-text-secondary);
+  }
+  .qz-btn-next {
+    flex: 2; padding: 11px;
+    background: #006633; color: white; border: none;
+    border-radius: var(--border-radius-md);
+    font-family: 'Tajawal', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .qz-btn-next:disabled { background: var(--color-background-secondary); color: var(--color-text-tertiary); cursor: not-allowed; }
+  .qz-btn-next:not(:disabled):hover { opacity: 0.9; }
+
+  .qz-exam-screen {
+    background: var(--color-background-secondary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+  }
+  .qz-exam-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 1.5rem; padding-bottom: 1rem;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+  }
+  .qz-exam-title { font-size: 17px; font-weight: 700; color: var(--color-text-primary); }
+  .qz-exam-meta { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+  .qz-timer-display {
+    font-size: 24px; font-weight: 700; font-family: monospace;
+    color: #006633; background: #EAF3DE;
+    padding: 6px 14px; border-radius: var(--border-radius-md);
+    border: 1px solid #97C459;
+  }
+  .qz-timer-display.warning { color: #854F0B; background: #FAEEDA; border-color: #EF9F27; }
+  .qz-timer-display.danger { color: #A32D2D; background: #FCEBEB; border-color: #E24B4A; }
+
+  .qz-progress-bar { height: 4px; background: var(--color-border-tertiary); border-radius: 2px; margin-bottom: 1.5rem; overflow: hidden; }
+  .qz-progress-fill { height: 100%; background: #006633; border-radius: 2px; transition: width 0.3s; }
+
+  .qz-question-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .qz-q-num { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 6px; }
+  .qz-q-text { font-size: 16px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; line-height: 1.6; }
+
+  .qz-options { display: flex; flex-direction: column; gap: 8px; }
+  .qz-opt {
+    padding: 12px 16px;
+    border: 1px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-primary);
+    cursor: pointer; font-family: 'Tajawal', sans-serif;
+    font-size: 14px; color: var(--color-text-primary);
+    display: flex; align-items: center; gap: 10px;
+    transition: all 0.15s;
+  }
+  .qz-opt:hover { background: var(--color-background-secondary); border-color: #006633; }
+  .qz-opt.selected { background: #EAF3DE; border-color: #006633; border-width: 1.5px; }
+  .qz-opt.correct { background: #EAF3DE; border-color: #3B6D11; border-width: 1.5px; }
+  .qz-opt.wrong { background: #FCEBEB; border-color: #A32D2D; border-width: 1.5px; }
+  .qz-opt-label {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--color-background-secondary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500; flex-shrink: 0;
+    color: var(--color-text-secondary);
+  }
+  .qz-opt.selected .qz-opt-label { background: #006633; color: white; }
+  .qz-opt.correct .qz-opt-label { background: #3B6D11; color: white; }
+  .qz-opt.wrong .qz-opt-label { background: #A32D2D; color: white; }
+
+  .qz-exam-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+  .qz-exam-btn {
+    padding: 10px 20px;
+    border-radius: var(--border-radius-md);
+    font-family: 'Tajawal', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; border: 0.5px solid var(--color-border-secondary);
+    background: var(--color-background-primary); color: var(--color-text-primary);
+  }
+  .qz-exam-btn.primary { background: #006633; color: white; border-color: #006633; }
+  .qz-exam-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .qz-q-dots { display: flex; flex-wrap: wrap; gap: 4px; }
+  .qz-q-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    font-size: 11px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--color-text-secondary); font-weight: 500;
+  }
+  .qz-q-dot.answered { background: #EAF3DE; border-color: #3B6D11; color: #27500A; }
+  .qz-q-dot.current { background: #006633; border-color: #006633; color: white; }
+
+  .qz-result-screen { text-align: center; padding: 1.5rem; }
+  .qz-result-score {
+    font-size: 52px; font-weight: 800; color: #006633;
+    margin: 1rem 0 0.5rem;
+  }
+  .qz-result-label { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+  .qz-result-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .qz-result-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 10px; }
+  .qz-result-val { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+  .qz-result-lbl { font-size: 12px; color: var(--color-text-secondary); }
+</style>
+
+<div class="qz-root" id="qz-root">
+
+  <div id="view-setup">
+    <div class="qz-stepper" id="stepper"></div>
+    <div id="step-content"></div>
+  </div>
+
+  <div id="view-exam" style="display:none"></div>
+  <div id="view-result" style="display:none"></div>
+
+</div>
+
+<script>
+const MODULES = [
+  { id:'math',    icon:'🔢', name:'الرياضيات',    sub:'Mathematics',    color:'#006633' },
+  { id:'physics', icon:'⚛️', name:'الفيزياء',     sub:'Physics',        color:'#185FA5' },
+  { id:'arabic',  icon:'📖', name:'اللغة العربية', sub:'Arabic Language', color:'#854F0B' },
+  { id:'hist',    icon:'🏛️', name:'التاريخ',      sub:'History',        color:'#993556' },
+  { id:'bio',     icon:'🌱', name:'العلوم الطبيعية',sub:'Biology',       color:'#3B6D11' },
+  { id:'french',  icon:'🗣️', name:'اللغة الفرنسية',sub:'French',        color:'#534AB7' },
+  { id:'islamic', icon:'☪️', name:'التربية الإسلامية',sub:'Islamic Ed.',  color:'#633806' },
+  { id:'philo',   icon:'💭', name:'الفلسفة',      sub:'Philosophy',     color:'#3C3489' },
+];
+
+const YEARS = {
+  primaire: ['السنة الأولى','السنة الثانية','السنة الثالثة','السنة الرابعة','السنة الخامسة'],
+  cem:      ['السنة الأولى','السنة الثانية','السنة الثالثة','السنة الرابعة'],
+  lycee:    ['السنة الأولى','السنة الثانية','البكالوريا'],
+};
+
+const LEVELS = [
+  { id:'primaire', label:'ابتدائي',   icon:'ti-school',    years: YEARS.primaire },
+  { id:'cem',      label:'متوسط',    icon:'ti-building',  years: YEARS.cem },
+  { id:'lycee',    label:'ثانوي',    icon:'ti-certificate', years: YEARS.lycee },
+];
+
+const LESSONS_BY_MODULE = {
+  math:    ['الأعداد الحقيقية','المتتاليات','المشتقة وتطبيقاتها','التكامل','الأعداد المركبة','الإحصاء والاحتمالات','الدوال اللوغاريتمية والأسية','الهندسة في الفضاء'],
+  physics: ['الميكانيك','الكهرباء التيارية','الموجات الضوئية','فيزياء النواة','الكيمياء العضوية','التقدم الكيميائي','الحركة والقوى','الطاقة وأشكالها'],
+  arabic:  ['البلاغة والنقد','النحو والصرف','الأدب الجزائري','النصوص الأدبية','التعبير والإنشاء','الأدب العربي القديم','الأدب الحديث','فهم المكتوب'],
+  hist:    ['ثورة نوفمبر 1954','الحرب الباردة','الجزائر بعد الاستقلال','الحركة الوطنية','الأنظمة الدولية','التاريخ الإسلامي','أوروبا والعالم','تاريخ الوطن العربي'],
+  bio:     ['الوراثة والتطور','التكاثر عند الإنسان','الجهاز العصبي','المناعة','الهضم والتغذية','الخلية وأقسامها','التنفس والتبادل الغازي','حماية البيئة'],
+  french:  ['الفهم والتعبير','قواعد اللغة الفرنسية','الأدب الفرنسي','التواصل الكتابي','المصطلحات العلمية','النصوص المسرحية','الرواية الفرنسية','التعبير الشفهي'],
+  islamic: ['العقيدة الإسلامية','الفقه الإسلامي','السيرة النبوية','القرآن الكريم','الأخلاق والقيم','الحضارة الإسلامية','الفكر الإسلامي','العبادات'],
+  philo:   ['نظرية المعرفة','الفلسفة الوجودية','الأخلاق والقيم','الميتافيزيقا','منطق الاستدلال','الفلسفة السياسية','فلسفة العلوم','الجمال والفن'],
+};
+
+const SAMPLE_QUESTIONS = {
+  math: [
+    { q:'إذا كانت f(x) = 3x² - 2x + 1، فإن f\'(x) تساوي:', opts:['6x - 2','6x + 2','3x - 2','6x - 1'], ans: 0 },
+    { q:'مجموعة حل المعادلة: 2x + 4 = 0 هي:', opts:['{-2}','{2}','{-4}','{4}'], ans: 0 },
+    { q:'قيمة ∫₀¹ x dx تساوي:', opts:['1/2','1','2','1/4'], ans: 0 },
+    { q:'أي من التالي يمثل عدداً أولياً؟', opts:['17','15','21','25'], ans: 0 },
+    { q:'لوغاريتم 1000 بالأساس 10 يساوي:', opts:['3','4','2','10'], ans: 0 },
+  ],
+  physics: [
+    { q:'قانون نيوتن الثاني: القوة المحصلة تساوي:', opts:['F = m·a','F = m/a','F = a/m','F = m + a'], ans: 0 },
+    { q:'وحدة قياس الطاقة في النظام الدولي هي:', opts:['الجول (J)','الواط (W)','النيوتن (N)','الباسكال (Pa)'], ans: 0 },
+    { q:'سرعة الضوء في الفراغ تقريباً:', opts:['3×10⁸ m/s','3×10⁶ m/s','3×10⁴ m/s','3×10¹⁰ m/s'], ans: 0 },
+    { q:'الصيغة الكيميائية للماء هي:', opts:['H₂O','CO₂','H₂O₂','HO'], ans: 0 },
+    { q:'الطاقة الحركية لجسم كتلته m وسرعته v هي:', opts:['½mv²','mv²','mv','2mv²'], ans: 0 },
+  ],
+  arabic: [
+    { q:'الفاعل في الجملة: "كتب الطالبُ الدرسَ" هو:', opts:['الطالب','الدرس','كتب','لا يوجد'], ans: 0 },
+    { q:'نوع الأسلوب في: "ما أجمل الطبيعة!" هو:', opts:['تعجب','نهي','استفهام','أمر'], ans: 0 },
+    { q:'المقابل الفصيح لكلمة "هاتف" هو:', opts:['هاتف','جوال','تليفون','موبايل'], ans: 0 },
+    { q:'"الاستعارة" في البلاغة هي:', opts:['تشبيه حُذف أحد ركنيه','تشبيه تام الأركان','مجاز مرسل','كناية'], ans: 0 },
+    { q:'جمع كلمة "قلم" هو:', opts:['أقلام','قلوم','قليمان','أقلمة'], ans: 0 },
+  ],
+  hist: [
+    { q:'بدأت ثورة نوفمبر الجزائرية في تاريخ:', opts:['1 نوفمبر 1954','1 نوفمبر 1956','5 يوليو 1962','19 مارس 1962'], ans: 0 },
+    { q:'أُسِّست جبهة التحرير الوطني (FLN) سنة:', opts:['1954','1945','1956','1962'], ans: 0 },
+    { q:'مجزرة الثامن ماي 1945 وقعت في مدينة:', opts:['سطيف','وهران','قسنطينة','الجزائر'], ans: 0 },
+    { q:'اتفاقيات إيفيان وُقِّعت في:', opts:['مارس 1962','يوليو 1962','أكتوبر 1961','ماي 1961'], ans: 0 },
+    { q:'الحرب الباردة كانت بين:', opts:['الولايات المتحدة والاتحاد السوفيتي','فرنسا وألمانيا','أمريكا والصين','بريطانيا وروسيا'], ans: 0 },
+  ],
+};
+Object.keys(SAMPLE_QUESTIONS).forEach(k => {
+  if (!SAMPLE_QUESTIONS[k]) return;
+});
+['bio','french','islamic','philo'].forEach(k => {
+  SAMPLE_QUESTIONS[k] = SAMPLE_QUESTIONS.math.map(q => ({ ...q }));
+});
+
+let S = {
+  step: 0,
+  module: null,
+  level: null,
+  year: null,
+  lessons: [],
+  qCount: 20,
+  time: 45,
+  currentQ: 0,
+  answers: {},
+  examTimer: 0,
+  timerInterval: null,
+  showFeedback: false,
+};
+
+const STEPS = [
+  { id:'module',  label:'المادة' },
+  { id:'year',    label:'المستوى' },
+  { id:'lessons', label:'الدروس' },
+  { id:'config',  label:'الإعدادات' },
+  { id:'review',  label:'المراجعة' },
+];
+
+function renderStepper() {
+  const el = document.getElementById('stepper');
+  el.innerHTML = STEPS.map((st, i) => `
+    <div class="qz-step-item">
+      <div class="qz-step-dot ${i < S.step ? 'done' : i === S.step ? 'active' : ''}">
+        ${i < S.step ? '<i class="ti ti-check" style="font-size:13px" aria-hidden="true"></i>' : i + 1}
+      </div>
+      <span class="qz-step-lbl ${i === S.step ? 'active' : ''}">${st.label}</span>
+    </div>
+  `).join('');
+}
+
+function renderStep() {
+  renderStepper();
+  const el = document.getElementById('step-content');
+  if (S.step === 0) el.innerHTML = renderModuleStep();
+  else if (S.step === 1) el.innerHTML = renderYearStep();
+  else if (S.step === 2) el.innerHTML = renderLessonsStep();
+  else if (S.step === 3) el.innerHTML = renderConfigStep();
+  else if (S.step === 4) el.innerHTML = renderReviewStep();
+  bindStepEvents();
+}
+
+function renderModuleStep() {
+  return `
+    <div class="qz-card">
+      <div class="qz-card-title"><i class="ti ti-layout-grid" aria-hidden="true"></i> اختر المادة الدراسية</div>
+      <div class="qz-module-grid">
+        ${MODULES.map(m => `
+          <div class="qz-module-btn ${S.module === m.id ? 'selected' : ''}" data-mod="${m.id}" style="cursor:pointer">
+            <div class="mod-icon">${m.icon}</div>
+            <div class="mod-name">${m.name}</div>
+            <div class="mod-sub">${m.sub}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="qz-nav">
+      <button class="qz-btn-next" id="btn-next" ${!S.module ? 'disabled' : ''} onclick="nextStep()">
+        التالي <i class="ti ti-arrow-left" style="font-size:14px" aria-hidden="true"></i>
+      </button>
+    </div>
+  `;
+}
+
+function renderYearStep() {
+  return `
+    <div class="qz-card">
+      <div class="qz-card-title"><i class="ti ti-school" aria-hidden="true"></i> اختر الطور الدراسي</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        ${LEVELS.map(lv => `
+          <div>
+            <div style="font-size:12px;color:var(--color-text-tertiary);margin-bottom:6px;font-weight:500">${lv.label}</div>
+            <div class="qz-year-grid">
+              ${lv.years.map(y => `
+                <button class="qz-pill ${S.level === lv.id && S.year === y ? 'selected' : ''}"
+                  onclick="selectYear('${lv.id}','${y}')">${y}</button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="qz-nav">
+      <button class="qz-btn-back" onclick="prevStep()"><i class="ti ti-arrow-right" style="font-size:14px" aria-hidden="true"></i> رجوع</button>
+      <button class="qz-btn-next" ${!S.year ? 'disabled' : ''} onclick="nextStep()">التالي <i class="ti ti-arrow-left" style="font-size:14px" aria-hidden="true"></i></button>
+    </div>
+  `;
+}
+
+function renderLessonsStep() {
+  const lessons = LESSONS_BY_MODULE[S.module] || [];
+  const allSel = S.lessons.length === lessons.length;
+  return `
+    <div class="qz-card">
+      <div class="qz-card-title"><i class="ti ti-book" aria-hidden="true"></i> اختر الدروس</div>
+      <span class="qz-sel-all" onclick="toggleAllLessons()">${allSel ? 'إلغاء الكل' : 'اختيار الكل'}</span>
+      <div class="qz-lesson-list" id="lesson-list">
+        ${lessons.map((l, i) => `
+          <div class="qz-lesson-item ${S.lessons.includes(i) ? 'selected' : ''}"
+            onclick="toggleLesson(${i})">
+            <div class="qz-lesson-checkbox"></div>
+            <span class="qz-lesson-name">${l}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="qz-nav">
+      <button class="qz-btn-back" onclick="prevStep()"><i class="ti ti-arrow-right" style="font-size:14px" aria-hidden="true"></i> رجوع</button>
+      <button class="qz-btn-next" ${S.lessons.length === 0 ? 'disabled' : ''} onclick="nextStep()">
+        التالي (${S.lessons.length} درس) <i class="ti ti-arrow-left" style="font-size:14px" aria-hidden="true"></i>
+      </button>
+    </div>
+  `;
+}
+
+function renderConfigStep() {
+  const timeLabel = S.time >= 60 ? `${Math.floor(S.time/60)}س ${S.time%60 > 0 ? (S.time%60)+'د' : ''}` : `${S.time} دقيقة`;
+  return `
+    <div class="qz-card">
+      <div class="qz-card-title"><i class="ti ti-settings" aria-hidden="true"></i> إعدادات الامتحان</div>
+
+      <div class="qz-range-row">
+        <span class="qz-range-label">عدد الأسئلة</span>
+        <input type="range" min="5" max="40" step="5" value="${S.qCount}"
+          id="rng-q" oninput="S.qCount=+this.value;document.getElementById('val-q').textContent=this.value+' سؤال'">
+        <span class="qz-range-val" id="val-q">${S.qCount} سؤال</span>
+      </div>
+
+      <div class="qz-range-row">
+        <span class="qz-range-label">مدة الامتحان</span>
+        <input type="range" min="15" max="180" step="15" value="${S.time}"
+          id="rng-t" oninput="S.time=+this.value;document.getElementById('val-t').textContent=formatTime(+this.value)">
+        <span class="qz-range-val" id="val-t">${timeLabel}</span>
+      </div>
+
+      <div style="margin-top:1rem;padding-top:1rem;border-top:0.5px solid var(--color-border-tertiary)">
+        <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px">نوع الأسئلة</div>
+        <div class="qz-year-grid">
+          ${['اختيار متعدد','صح / خطأ','مزج'].map((t,i) => `
+            <button class="qz-pill ${i===0?'selected':''}" style="cursor:pointer">${t}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div style="margin-top:1rem;padding-top:1rem;border-top:0.5px solid var(--color-border-tertiary)">
+        <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px">مستوى الصعوبة</div>
+        <div class="qz-year-grid">
+          ${['سهل','متوسط','صعب','BAC'].map((d,i) => `
+            <button class="qz-pill ${i===1?'selected':''}" style="cursor:pointer">${d}</button>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="qz-nav">
+      <button class="qz-btn-back" onclick="prevStep()"><i class="ti ti-arrow-right" style="font-size:14px" aria-hidden="true"></i> رجوع</button>
+      <button class="qz-btn-next" onclick="nextStep()">مراجعة الإعدادات <i class="ti ti-arrow-left" style="font-size:14px" aria-hidden="true"></i></button>
+    </div>
+  `;
+}
+
+function renderReviewStep() {
+  const mod = MODULES.find(m => m.id === S.module);
+  const lessons = LESSONS_BY_MODULE[S.module] || [];
+  const timeLabel = S.time >= 60 ? `${Math.floor(S.time/60)} ساعة ${S.time%60 > 0 ? (S.time%60)+' دقيقة' : ''}` : `${S.time} دقيقة`;
+  return `
+    <div class="qz-card">
+      <div class="qz-card-title"><i class="ti ti-clipboard-check" aria-hidden="true"></i> ملخص الامتحان التجريبي</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:0.5px solid var(--color-border-tertiary)">
+        <div style="width:48px;height:48px;border-radius:var(--border-radius-md);background:#EAF3DE;display:flex;align-items:center;justify-content:center;font-size:24px;">${mod?.icon}</div>
+        <div>
+          <div style="font-size:16px;font-weight:500;color:var(--color-text-primary)">${mod?.name}</div>
+          <div style="font-size:13px;color:var(--color-text-secondary)">${S.year} · ${S.level === 'lycee' ? 'ثانوي' : S.level === 'cem' ? 'متوسط' : 'ابتدائي'}</div>
+        </div>
+      </div>
+      <div class="qz-summary-grid">
+        <div class="qz-summary-card"><div class="qz-summary-val">${S.qCount}</div><div class="qz-summary-lbl">سؤال</div></div>
+        <div class="qz-summary-card"><div class="qz-summary-val">${S.lessons.length}</div><div class="qz-summary-lbl">درس</div></div>
+        <div class="qz-summary-card"><div class="qz-summary-val" style="font-size:16px">${timeLabel}</div><div class="qz-summary-lbl">مدة</div></div>
+      </div>
+      <div style="margin-top:1rem">
+        <div style="font-size:12px;color:var(--color-text-tertiary);margin-bottom:6px">الدروس المختارة:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${S.lessons.slice(0,6).map(i => `<span style="background:var(--color-background-secondary);border-radius:99px;padding:4px 10px;font-size:12px;color:var(--color-text-secondary)">${lessons[i]}</span>`).join('')}
+          ${S.lessons.length > 6 ? `<span style="background:var(--color-background-secondary);border-radius:99px;padding:4px 10px;font-size:12px;color:var(--color-text-tertiary)">+${S.lessons.length-6} أخرى</span>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="qz-nav">
+      <button class="qz-btn-back" onclick="prevStep()"><i class="ti ti-arrow-right" style="font-size:14px" aria-hidden="true"></i> رجوع</button>
+    </div>
+    <button class="qz-start-btn" onclick="startExam()">
+      <i class="ti ti-player-play" style="font-size:16px;vertical-align:-2px;margin-left:6px" aria-hidden="true"></i>
+      ابدأ الامتحان التجريبي
+    </button>
+  `;
+}
+
+function bindStepEvents() {
+  document.querySelectorAll('[data-mod]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      S.module = btn.dataset.mod;
+      S.lessons = [];
+      renderStep();
+    });
+  });
+}
+
+function nextStep() { S.step = Math.min(S.step + 1, STEPS.length - 1); renderStep(); }
+function prevStep() { S.step = Math.max(S.step - 1, 0); renderStep(); }
+
+function selectYear(level, year) { S.level = level; S.year = year; renderStep(); }
+
+function toggleLesson(idx) {
+  const i = S.lessons.indexOf(idx);
+  if (i >= 0) S.lessons.splice(i, 1); else S.lessons.push(idx);
+  renderStep();
+}
+
+function toggleAllLessons() {
+  const lessons = LESSONS_BY_MODULE[S.module] || [];
+  S.lessons = S.lessons.length === lessons.length ? [] : lessons.map((_,i) => i);
+  renderStep();
+}
+
+function formatTime(mins) {
+  if (mins >= 60) return `${Math.floor(mins/60)} ساعة ${mins%60 > 0 ? (mins%60)+' د' : ''}`;
+  return `${mins} دقيقة`;
+}
+
+function startExam() {
+  S.currentQ = 0;
+  S.answers = {};
+  S.examTimer = S.time * 60;
+  S.showFeedback = false;
+  document.getElementById('view-setup').style.display = 'none';
+  document.getElementById('view-exam').style.display = 'block';
+  renderExam();
+  S.timerInterval = setInterval(() => {
+    S.examTimer--;
+    updateTimer();
+    if (S.examTimer <= 0) { clearInterval(S.timerInterval); finishExam(); }
+  }, 1000);
+}
+
+function getQuestions() {
+  const pool = SAMPLE_QUESTIONS[S.module] || SAMPLE_QUESTIONS.math;
+  const result = [];
+  for (let i = 0; i < S.qCount; i++) result.push(pool[i % pool.length]);
+  return result;
+}
+
+function renderExam() {
+  const qs = getQuestions();
+  const q = qs[S.currentQ];
+  const mod = MODULES.find(m => m.id === S.module);
+  const total = Math.min(S.qCount, qs.length);
+  const mins = Math.floor(S.examTimer / 60);
+  const secs = S.examTimer % 60;
+  const timerClass = S.examTimer < 300 ? 'danger' : S.examTimer < 600 ? 'warning' : '';
+
+  document.getElementById('view-exam').innerHTML = `
+    <div class="qz-exam-screen">
+      <div class="qz-exam-header">
+        <div>
+          <div class="qz-exam-title">${mod?.icon} ${mod?.name}</div>
+          <div class="qz-exam-meta">${S.year} · ${total} سؤال · ${formatTime(S.time)}</div>
+        </div>
+        <div>
+          <div class="qz-timer-display ${timerClass}" id="timer-display">
+            ${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}
+          </div>
+        </div>
+      </div>
+
+      <div class="qz-progress-bar">
+        <div class="qz-progress-fill" style="width:${(Object.keys(S.answers).length/total)*100}%"></div>
+      </div>
+
+      <div style="margin-bottom:1rem">
+        <div class="qz-q-dots" id="q-dots">
+          ${Array.from({length: Math.min(total,20)}, (_,i) => `
+            <div class="qz-q-dot ${i === S.currentQ ? 'current' : S.answers[i] !== undefined ? 'answered' : ''}"
+              onclick="goToQ(${i})">${i+1}</div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="qz-question-card">
+        <div class="qz-q-num">السؤال ${S.currentQ + 1} من ${total}</div>
+        <div class="qz-q-text">${q.q}</div>
+        <div class="qz-options" id="options">
+          ${q.opts.map((opt, oi) => {
+            let cls = S.answers[S.currentQ] === oi ? 'selected' : '';
+            if (S.showFeedback && S.answers[S.currentQ] !== undefined) {
+              if (oi === q.ans) cls = 'correct';
+              else if (S.answers[S.currentQ] === oi) cls = 'wrong';
+            }
+            const labels = ['أ','ب','ج','د'];
+            return `<div class="qz-opt ${cls}" onclick="selectAnswer(${oi})">
+              <div class="qz-opt-label">${labels[oi]}</div>
+              ${opt}
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="qz-exam-nav">
+        <button class="qz-exam-btn" onclick="prevQ()" ${S.currentQ === 0 ? 'disabled' : ''}>
+          <i class="ti ti-arrow-right" style="font-size:14px" aria-hidden="true"></i> السابق
+        </button>
+        <div style="font-size:13px;color:var(--color-text-secondary)">${Object.keys(S.answers).length}/${total} أُجيب عليها</div>
+        ${S.currentQ < total - 1
+          ? `<button class="qz-exam-btn primary" onclick="nextQ()">التالي <i class="ti ti-arrow-left" style="font-size:14px" aria-hidden="true"></i></button>`
+          : `<button class="qz-exam-btn primary" onclick="finishExam()"><i class="ti ti-check" style="font-size:14px" aria-hidden="true"></i> إنهاء الامتحان</button>`
+        }
+      </div>
+    </div>
+  `;
+}
+
+function updateTimer() {
+  const el = document.getElementById('timer-display');
+  if (!el) return;
+  const mins = Math.floor(S.examTimer / 60);
+  const secs = S.examTimer % 60;
+  el.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  el.className = 'qz-timer-display ' + (S.examTimer < 300 ? 'danger' : S.examTimer < 600 ? 'warning' : '');
+}
+
+function selectAnswer(optIdx) {
+  if (S.showFeedback) return;
+  S.answers[S.currentQ] = optIdx;
+  renderExam();
+}
+
+function goToQ(idx) { S.currentQ = idx; renderExam(); }
+function nextQ() { S.currentQ++; renderExam(); }
+function prevQ() { S.currentQ--; renderExam(); }
+
+function finishExam() {
+  clearInterval(S.timerInterval);
+  const qs = getQuestions();
+  const total = Math.min(S.qCount, qs.length);
+  let correct = 0;
+  qs.slice(0, total).forEach((q, i) => { if (S.answers[i] === q.ans) correct++; });
+  const pct = Math.round((correct / total) * 100);
+  const timeTaken = S.time * 60 - S.examTimer;
+  const minsTaken = Math.floor(timeTaken / 60);
+  const mod = MODULES.find(m => m.id === S.module);
+
+  document.getElementById('view-exam').style.display = 'none';
+  document.getElementById('view-result').style.display = 'block';
+  document.getElementById('view-result').innerHTML = `
+    <div class="qz-result-screen">
+      <div style="font-size:14px;color:var(--color-text-secondary)">نتيجة الامتحان التجريبي</div>
+      <div style="font-size:32px;margin:8px 0 2px">${mod?.icon} ${mod?.name}</div>
+      <div class="qz-result-score">${pct}<span style="font-size:24px;color:var(--color-text-secondary)">%</span></div>
+      <div class="qz-result-label" style="color:${pct>=50?'#006633':'#A32D2D'}">
+        ${pct >= 80 ? 'ممتاز! أحسنت' : pct >= 60 ? 'جيد، واصل المراجعة' : pct >= 50 ? 'مقبول، راجع الدروس' : 'راجع الدروس جيداً'}
+      </div>
+      <div class="qz-result-grid">
+        <div class="qz-result-card">
+          <div class="qz-result-val" style="color:#006633">${correct}</div>
+          <div class="qz-result-lbl">إجابات صحيحة</div>
+        </div>
+        <div class="qz-result-card">
+          <div class="qz-result-val" style="color:#A32D2D">${total - correct}</div>
+          <div class="qz-result-lbl">إجابات خاطئة</div>
+        </div>
+        <div class="qz-result-card">
+          <div class="qz-result-val" style="color:#854F0B">${minsTaken}</div>
+          <div class="qz-result-lbl">دقيقة مستغرقة</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button onclick="retryExam()" style="padding:11px 24px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);font-family:'Tajawal',sans-serif;font-size:14px;cursor:pointer;color:var(--color-text-primary)">
+          <i class="ti ti-refresh" style="font-size:15px;vertical-align:-2px" aria-hidden="true"></i> إعادة الامتحان
+        </button>
+        <button onclick="backToSetup()" style="padding:11px 24px;border-radius:var(--border-radius-md);border:none;background:#006633;color:white;font-family:'Tajawal',sans-serif;font-size:14px;cursor:pointer;font-weight:500">
+          امتحان جديد
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function retryExam() {
+  document.getElementById('view-result').style.display = 'none';
+  startExam();
+}
+
+function backToSetup() {
+  S.step = 0; S.module = null; S.level = null; S.year = null;
+  S.lessons = []; S.qCount = 20; S.time = 45;
+  document.getElementById('view-result').style.display = 'none';
+  document.getElementById('view-setup').style.display = 'block';
+  renderStep();
+}
+
+renderStep();
+</script>
