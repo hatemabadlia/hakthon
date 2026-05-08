@@ -116,7 +116,7 @@ function Navbar({ onAuthOpen }) {
             />
           </div>
           <span className="text-xl font-black text-gray-900" style={{ fontFamily: "'Playfair Display', serif" }}>
-            Plearn<span style={{ color: "#d21034" }}>DZ</span>
+            Sanad<span style={{ color: "#d21034" }}>DZ</span>
           </span>
         </motion.div>
 
@@ -273,7 +273,7 @@ function Hero({ onAuthOpen }) {
               </div>
               <div>
                 <span className="text-3xl font-black text-gray-900 block" style={{ fontFamily: "'Playfair Display', serif" }}>
-                  Plearn<span style={{ color: "#d21034" }}>DZ</span>
+                  Sanad<span style={{ color: "#d21034" }}>DZ</span>
                 </span>
                 <span className="text-sm text-gray-500">Plateforme éducative algérienne</span>
               </div>
@@ -311,7 +311,7 @@ function Hero({ onAuthOpen }) {
             transition={{ delay: 0.35 }}
             className="text-lg text-gray-600 leading-relaxed mb-8 max-w-md"
           >
-            Plearn DZ transforme le programme scolaire algérien en aventures interactives.
+            Sanad DZ transforme le programme scolaire algérien en aventures interactives.
             Du primaire au baccalauréat — apprenez en jouant.
           </motion.p>
 
@@ -428,7 +428,7 @@ function About() {
           </Reveal>
           <Reveal delay={0.2}>
             <p className="text-gray-600 leading-relaxed mt-5 text-lg">
-              Plearn DZ est née d'un constat simple : les élèves algériens méritent des outils
+              Sanad DZ est née d'un constat simple : les élèves algériens méritent des outils
               pédagogiques aussi engageants que les jeux vidéo qu'ils adorent — mais alignés
               sur leur programme national.
             </p>
@@ -712,7 +712,7 @@ function Footer() {
                 />
               </div>
               <span className="text-2xl font-black" style={{ fontFamily: "'Playfair Display', serif" }}>
-                Plearn<span style={{ color: "#d21034" }}>DZ</span>
+                Sanad<span style={{ color: "#d21034" }}>DZ</span>
               </span>
             </div>
             <p className="text-gray-400 text-sm leading-relaxed max-w-xs">
@@ -734,7 +734,7 @@ function Footer() {
           </div>
           <div>
             <div className="font-bold text-sm uppercase tracking-wide text-gray-300 mb-4">Contact</div>
-            <div className="text-gray-500 text-sm mb-2">contact@plearndz.dz</div>
+            <div className="text-gray-500 text-sm mb-2">contact@sanad.dz</div>
             <div className="text-gray-500 text-sm mb-2">Alger, Algérie 🇩🇿</div>
             <div className="mt-4 text-xs text-gray-600">
               Maquette hackathon — Moustghanem 2025
@@ -742,7 +742,7 @@ function Footer() {
           </div>
         </div>
         <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-gray-600">
-          <span>© 2025 PlearnDZ. Tous droits réservés.</span>
+          <span>© 2025 Sanad. Tous droits réservés.</span>
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: "#006633" }} />
             <span>Construit avec ❤️ en Algérie</span>
